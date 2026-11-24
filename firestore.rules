@@ -1,0 +1,969 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isRegisteredClinician() {
+      return isSignedIn() && exists(/databases/$(database)/documents/clinicians/$(request.auth.uid));
+    }
+
+    function linkPath(patientUid) {
+      return /databases/$(database)/documents/clinicianPatientLinks/$(patientUid + '_' + request.auth.uid);
+    }
+
+    function hasActiveClinicianLink(patientUid) {
+      return isRegisteredClinician() &&
+             request.auth.uid != patientUid &&
+             exists(linkPath(patientUid)) &&
+             get(linkPath(patientUid)).data.patientUid == patientUid &&
+             get(linkPath(patientUid)).data.clinicianUid == request.auth.uid &&
+             get(linkPath(patientUid)).data.revoked == false &&
+             get(linkPath(patientUid)).data.expiresAt > request.time;
+    }
+
+    function clinicianCanViewNotes(patientUid) {
+      return hasActiveClinicianLink(patientUid) && get(linkPath(patientUid)).data.allowViewNotes == true;
+    }
+
+    function clinicianCanViewObservations(patientUid) {
+      return hasActiveClinicianLink(patientUid) && get(linkPath(patientUid)).data.allowViewObservations == true;
+    }
+
+    function clinicianCanManagePlan(patientUid) {
+      return hasActiveClinicianLink(patientUid) && get(linkPath(patientUid)).data.allowManageCarePlan == true;
+    }
+
+    function clinicianCanPrescribe(patientUid) {
+      return hasActiveClinicianLink(patientUid) && get(linkPath(patientUid)).data.allowPrescribeMeds == true;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in [
+        'en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok',
+        'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd',
+        'ta', 'te', 'ur'
+      ];
+    }
+
+    function isValidThemeMode(mode) {
+      return mode in ['SYSTEM', 'LIGHT', 'DARK'];
+    }
+
+    function isValidVoiceEngineMode(mode) {
+      return mode in ['ON_DEVICE', 'ENHANCED_MULTILINGUAL'];
+    }
+
+    function isValidPlanStatus(status) {
+      return status in ['APPROVED', 'SUPERSEDED', 'EXPIRED', 'REVOKED'];
+    }
+
+    function isValidPatientProfile(data, userId) {
+      return data.userId == userId &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+             (!('ageRange' in data) || (data.ageRange is string && data.ageRange.size() <= 30)) &&
+             (!('procedureType' in data) || (data.procedureType is string && data.procedureType.size() <= 120)) &&
+             (!('conditionsJson' in data) || (data.conditionsJson is string && data.conditionsJson.size() <= 4000)) &&
+             (!('conditionsSkipped' in data) || data.conditionsSkipped is bool) &&
+             isValidLanguage(data.preferredLanguage) &&
+             (!('spokenLanguageCode' in data) || isValidLanguage(data.spokenLanguageCode)) &&
+             (!('voiceOutputLanguageCode' in data) || isValidLanguage(data.voiceOutputLanguageCode)) &&
+             (!('autoDetectLanguage' in data) || data.autoDetectLanguage is bool) &&
+             (!('autoTranslateNotes' in data) || data.autoTranslateNotes is bool) &&
+             (!('voiceSpeed' in data) || ((data.voiceSpeed is float || data.voiceSpeed is int) && data.voiceSpeed >= 0.75 && data.voiceSpeed <= 1.25)) &&
+             (!('voiceEngineMode' in data) || isValidVoiceEngineMode(data.voiceEngineMode)) &&
+             (!('themeMode' in data) || isValidThemeMode(data.themeMode)) &&
+             (!('caregiverName' in data) || (data.caregiverName is string && data.caregiverName.size() <= 80)) &&
+             (!('caregiverPhone' in data) || (data.caregiverPhone is string && data.caregiverPhone.size() <= 30)) &&
+             (!('caregiverRelation' in data) || (data.caregiverRelation is string && data.caregiverRelation.size() <= 40)) &&
+             data.consentHealthData is bool &&
+             data.consentCaregiverShare is bool &&
+             data.consentLocationMaps is bool &&
+             data.notificationsEnabled is bool &&
+             (!('reminderSoundEnabled' in data) || data.reminderSoundEnabled is bool) &&
+             (!('reminderVibrationEnabled' in data) || data.reminderVibrationEnabled is bool) &&
+             data.onboardingDone is bool &&
+             (!('largeTextEnabled' in data) || data.largeTextEnabled is bool) &&
+             (!('highContrastEnabled' in data) || data.highContrastEnabled is bool) &&
+             (!('reduceAnimationsEnabled' in data) || data.reduceAnimationsEnabled is bool) &&
+             (!('gentleSpeechPace' in data) || data.gentleSpeechPace is bool) &&
+             (!('privacyHideLockscreenDetails' in data) || data.privacyHideLockscreenDetails is bool) &&
+             (!('clinicianPhone' in data) || (data.clinicianPhone is string && data.clinicianPhone.size() <= 30)) &&
+             (!('emergencyNumber' in data) || (data.emergencyNumber is string && data.emergencyNumber.size() <= 20)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCarePlanMeta(data) {
+      return data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 140 &&
+             (!('planVersion' in data) || (data.planVersion is string && data.planVersion.size() >= 1 && data.planVersion.size() <= 30)) &&
+             data.clinicianName is string && data.clinicianName.size() >= 1 && data.clinicianName.size() <= 100 &&
+             data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 120 &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 140 &&
+             (!('aboutPlan' in data) || (data.aboutPlan is string && data.aboutPlan.size() <= 1000)) &&
+             (!('warningSigns' in data) || (data.warningSigns is string && data.warningSigns.size() <= 1000)) &&
+             (!('planStatus' in data) || isValidPlanStatus(data.planStatus)) &&
+             data.lastUpdatedLabel is string && data.lastUpdatedLabel.size() >= 1 && data.lastUpdatedLabel.size() <= 60 &&
+             data.nextAppointmentTitle is string && data.nextAppointmentTitle.size() >= 1 && data.nextAppointmentTitle.size() <= 120 &&
+             data.nextAppointmentDateTime is string && data.nextAppointmentDateTime.size() >= 1 && data.nextAppointmentDateTime.size() <= 80 &&
+             data.sampleData is bool &&
+             (!('clinicianVerified' in data) || data.clinicianVerified is bool) &&
+             (!('verifiedByClinicianUid' in data) || (data.verifiedByClinicianUid is string && data.verifiedByClinicianUid.size() <= 128)) &&
+             (!('clinicianLicenseNumber' in data) || (data.clinicianLicenseNumber is string && data.clinicianLicenseNumber.size() <= 60)) &&
+             (!('approvedAtLabel' in data) || (data.approvedAtLabel is string && data.approvedAtLabel.size() <= 60)) &&
+             (!('revokedAtLabel' in data) || (data.revokedAtLabel is string && data.revokedAtLabel.size() <= 60)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCarePlanVersion(data) {
+      return data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 140 &&
+             data.planVersion is string && data.planVersion.size() >= 1 && data.planVersion.size() <= 30 &&
+             data.clinicianName is string && data.clinicianName.size() >= 1 && data.clinicianName.size() <= 100 &&
+             data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 120 &&
+             (!('clinicianUid' in data) || (data.clinicianUid is string && data.clinicianUid.size() <= 128)) &&
+             data.clinicianVerified is bool &&
+             isValidPlanStatus(data.planStatus) &&
+             (!('aboutPlan' in data) || (data.aboutPlan is string && data.aboutPlan.size() <= 1000)) &&
+             (!('warningSigns' in data) || (data.warningSigns is string && data.warningSigns.size() <= 1000)) &&
+             (!('nextAppointmentTitle' in data) || (data.nextAppointmentTitle is string && data.nextAppointmentTitle.size() <= 120)) &&
+             (!('nextAppointmentDateTime' in data) || (data.nextAppointmentDateTime is string && data.nextAppointmentDateTime.size() <= 80)) &&
+             data.stepsJson is string && data.stepsJson.size() >= 2 && data.stepsJson.size() <= 20000 &&
+             (!('summaryNote' in data) || (data.summaryNote is string && data.summaryNote.size() <= 500)) &&
+             data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCareStep(data) {
+      return data.stepOrder is int && data.stepOrder >= 0 && data.stepOrder <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.instruction is string && data.instruction.size() >= 1 && data.instruction.size() <= 1500 &&
+             (!('instructionKn' in data) || (data.instructionKn is string && data.instructionKn.size() <= 1500)) &&
+             (!('instructionHi' in data) || (data.instructionHi is string && data.instructionHi.size() <= 1500)) &&
+             data.scheduledDateLabel is string && data.scheduledDateLabel.size() >= 1 && data.scheduledDateLabel.size() <= 80 &&
+             data.scheduledTimeLabel is string && data.scheduledTimeLabel.size() >= 1 && data.scheduledTimeLabel.size() <= 40 &&
+             data.category in ['DRESSING', 'HYGIENE', 'OBSERVATION', 'APPOINTMENT', 'MEDICATION_RX'] &&
+             data.completed is bool &&
+             (!('completedAtLabel' in data) || (data.completedAtLabel is string && data.completedAtLabel.size() <= 60)) &&
+             data.clinicianSource is string && data.clinicianSource.size() >= 1 && data.clinicianSource.size() <= 140 &&
+             data.lastUpdatedLabel is string && data.lastUpdatedLabel.size() >= 1 && data.lastUpdatedLabel.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMedication(data) {
+      return data.medicationName is string && data.medicationName.size() >= 1 && data.medicationName.size() <= 120 &&
+             (!('clinicianApprovedDosage' in data) || (data.clinicianApprovedDosage is string && data.clinicianApprovedDosage.size() <= 120)) &&
+             (!('clinicianApprovedFrequency' in data) || (data.clinicianApprovedFrequency is string && data.clinicianApprovedFrequency.size() <= 120)) &&
+             (!('timingSlots' in data) || (data.timingSlots is list && data.timingSlots.size() <= 8)) &&
+             (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 40)) &&
+             (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 40)) &&
+             (!('prescribingClinician' in data) || (data.prescribingClinician is string && data.prescribingClinician.size() <= 100)) &&
+             (!('prescribingClinicianUid' in data) || (data.prescribingClinicianUid is string && data.prescribingClinicianUid.size() <= 128)) &&
+             (!('clinicianLicenseNumber' in data) || (data.clinicianLicenseNumber is string && data.clinicianLicenseNumber.size() <= 60)) &&
+             data.verificationStatus in ['UNVERIFIED_MENTION', 'PATIENT_CONFIRMED', 'CLINICIAN_VERIFIED'] &&
+             (!('sourceNoteOrPrescriptionRef' in data) || (data.sourceNoteOrPrescriptionRef is string && data.sourceNoteOrPrescriptionRef.size() <= 200)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
+             (!('patientUnderstood' in data) || data.patientUnderstood is bool) &&
+             (!('patientUnderstoodAtLabel' in data) || (data.patientUnderstoodAtLabel is string && data.patientUnderstoodAtLabel.size() <= 60)) &&
+             (!('revoked' in data) || data.revoked is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.notes is string && data.notes.size() <= 2000 &&
+             data.symptoms is string && data.symptoms.size() <= 500 &&
+             data.concerningFlag is bool &&
+             data.activityType is string && data.activityType.size() >= 1 && data.activityType.size() <= 60 &&
+             (!('photoUri' in data) || (data.photoUri is string && data.photoUri.size() <= 600)) &&
+             data.sharedWithCaregiver is bool &&
+             data.recordedAtLabel is string && data.recordedAtLabel.size() >= 1 && data.recordedAtLabel.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCareReminder(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.reminderType in ['CARE_STEP', 'APPOINTMENT', 'MEDICATION_RX'] &&
+             data.hourOfDay is int && data.hourOfDay >= 0 && data.hourOfDay <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60 &&
+             (!('scheduledDateIso' in data) || (data.scheduledDateIso is string && data.scheduledDateIso.size() <= 20)) &&
+             (!('timingSlot' in data) || (data.timingSlot is string && data.timingSlot.size() <= 40)) &&
+             (!('medicationId' in data) || (data.medicationId is string && data.medicationId.size() <= 128)) &&
+             data.enabled is bool &&
+             (!('completed' in data) || data.completed is bool) &&
+             (!('completedAtLabel' in data) || (data.completedAtLabel is string && data.completedAtLabel.size() <= 60)) &&
+             (!('missedAcknowledged' in data) || data.missedAcknowledged is bool) &&
+             (!('prescriptionSource' in data) || (data.prescriptionSource is string && data.prescriptionSource.size() <= 140)) &&
+             data.calendarSyncReady is bool &&
+             data.calendarSyncStatus is string && data.calendarSyncStatus.size() >= 1 && data.calendarSyncStatus.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoiceMessage(data) {
+      return data.role in ['USER', 'ASSISTANT'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             isValidLanguage(data.languageCode) &&
+             data.escalationAlert is bool &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNoteCategory(category) {
+      return category in ['PATIENT_NOTE', 'DOCTOR_ADVICE', 'UNKNOWN'];
+    }
+
+    function isValidSpeakerRole(role) {
+      return role in ['PATIENT', 'DOCTOR', 'OTHER', 'UNKNOWN', 'OTHER_UNKNOWN'];
+    }
+
+    function isValidVoiceNoteCommon(data, userId) {
+      return (!('noteId' in data) || (data.noteId is string && data.noteId.size() <= 128)) &&
+             (!('patientId' in data) || data.patientId == userId) &&
+             (!('category' in data) || isValidNoteCategory(data.category)) &&
+             (!('createdAtMillis' in data) || data.createdAtMillis is int) &&
+             data.recordedAtLabel is string && data.recordedAtLabel.size() >= 1 && data.recordedAtLabel.size() <= 60 &&
+             (!('speakerRole' in data) || isValidSpeakerRole(data.speakerRole)) &&
+             (!('clinicianName' in data) || (data.clinicianName is string && data.clinicianName.size() <= 100)) &&
+             isValidLanguage(data.originalLanguageCode) &&
+             data.originalLanguageLabel is string && data.originalLanguageLabel.size() >= 1 && data.originalLanguageLabel.size() <= 60 &&
+             data.originalTranscript is string && data.originalTranscript.size() >= 1 && data.originalTranscript.size() <= 4000 &&
+             isValidLanguage(data.translatedLanguageCode) &&
+             data.translatedTranscript is string && data.translatedTranscript.size() <= 4000 &&
+             (!('summary' in data) || (data.summary is string && data.summary.size() <= 1500)) &&
+             data.patientObservation is string && data.patientObservation.size() <= 1500 &&
+             data.painOrDiscomfort is string && data.painOrDiscomfort.size() <= 800 &&
+             data.careActivity is string && data.careActivity.size() <= 800 &&
+             data.questionsOrConcerns is string && data.questionsOrConcerns.size() <= 800 &&
+             (!('mentionedSymptoms' in data) || (data.mentionedSymptoms is string && data.mentionedSymptoms.size() <= 800)) &&
+             (!('mentionedActivities' in data) || (data.mentionedActivities is string && data.mentionedActivities.size() <= 800)) &&
+             (!('mentionedMedication' in data) || (data.mentionedMedication is string && data.mentionedMedication.size() <= 800)) &&
+             (!('mentionedFollowUp' in data) || (data.mentionedFollowUp is string && data.mentionedFollowUp.size() <= 600)) &&
+             (!('mentionedPrecautions' in data) || (data.mentionedPrecautions is string && data.mentionedPrecautions.size() <= 800)) &&
+             (!('uncertainTerms' in data) || (data.uncertainTerms is string && data.uncertainTerms.size() <= 500)) &&
+             data.additionalNotes is string && data.additionalNotes.size() <= 1500 &&
+             (!('userConfirmed' in data) || data.userConfirmed is bool) &&
+             (!('clinicianVerified' in data) || data.clinicianVerified is bool) &&
+             (!('verifiedByClinicianUid' in data) || (data.verifiedByClinicianUid is string && data.verifiedByClinicianUid.size() <= 128)) &&
+             (!('verifiedAtLabel' in data) || (data.verifiedAtLabel is string && data.verifiedAtLabel.size() <= 60)) &&
+             (!('recordingReference' in data) || (data.recordingReference is string && data.recordingReference.size() <= 400)) &&
+             (!('audioRetainedWithConsent' in data) || data.audioRetainedWithConsent is bool) &&
+             (!('diarizedSegmentsJson' in data) || (data.diarizedSegmentsJson is string && data.diarizedSegmentsJson.size() <= 12000)) &&
+             data.concerningFlag is bool &&
+             data.sharedWithCaregiver is bool &&
+             data.usedOfflineFallback is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAccessAuditLog(data) {
+      return data.actorLabel is string && data.actorLabel.size() >= 1 && data.actorLabel.size() <= 80 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 60 &&
+             data.details is string && data.details.size() <= 300 &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSharedCarePlan(data) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 140 &&
+             data.planVersion is string && data.planVersion.size() >= 1 && data.planVersion.size() <= 30 &&
+             data.clinicianName is string && data.clinicianName.size() >= 1 && data.clinicianName.size() <= 100 &&
+             data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 120 &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 140 &&
+             data.aboutPlan is string && data.aboutPlan.size() <= 1000 &&
+             data.warningSigns is string && data.warningSigns.size() <= 1000 &&
+             data.nextAppointmentTitle is string && data.nextAppointmentTitle.size() >= 1 && data.nextAppointmentTitle.size() <= 120 &&
+             data.nextAppointmentDateTime is string && data.nextAppointmentDateTime.size() >= 1 && data.nextAppointmentDateTime.size() <= 80 &&
+             data.stepsJson is string && data.stepsJson.size() >= 2 && data.stepsJson.size() <= 20000 &&
+             data.expiresAtMillis is int &&
+             data.revoked is bool &&
+             data.expiresAt is timestamp &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCaregiverLink(data) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.patientDisplayName is string && data.patientDisplayName.size() >= 1 && data.patientDisplayName.size() <= 80 &&
+             data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 80 &&
+             data.caregiverPhone is string && data.caregiverPhone.size() <= 30 &&
+             data.caregiverRelation is string && data.caregiverRelation.size() <= 40 &&
+             data.allowViewCarePlan is bool &&
+             data.allowViewConsentedJournal is bool &&
+             data.revoked is bool &&
+             data.expiresAtMillis is int &&
+             data.carePlanSummaryJson is string && data.carePlanSummaryJson.size() <= 20000 &&
+             data.consentedJournalJson is string && data.consentedJournalJson.size() <= 20000 &&
+             data.expiresAt is timestamp &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClinicianProfile(data, clinicianUid) {
+      return data.uid == clinicianUid &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             (!('credentials' in data) || (data.credentials is string && data.credentials.size() <= 80)) &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 80)) &&
+             data.clinicName is string && data.clinicName.size() >= 2 && data.clinicName.size() <= 120 &&
+             data.licenseNumber is string && data.licenseNumber.size() >= 2 && data.licenseNumber.size() <= 60 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             data.verifiedClinician is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClinicianInvite(data) {
+      return data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientDisplayName is string && data.patientDisplayName.size() >= 1 && data.patientDisplayName.size() <= 80 &&
+             data.allowViewNotes is bool &&
+             data.allowViewObservations is bool &&
+             data.allowManageCarePlan is bool &&
+             data.allowPrescribeMeds is bool &&
+             data.expiresAtMillis is int &&
+             data.revoked is bool &&
+             data.expiresAt is timestamp &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClinicianPatientLink(data) {
+      return data.inviteCode is string && isValidId(data.inviteCode) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientDisplayName is string && data.patientDisplayName.size() >= 1 && data.patientDisplayName.size() <= 80 &&
+             data.clinicianUid is string && isValidId(data.clinicianUid) &&
+             data.clinicianName is string && data.clinicianName.size() >= 1 && data.clinicianName.size() <= 100 &&
+             (!('clinicianCredentials' in data) || (data.clinicianCredentials is string && data.clinicianCredentials.size() <= 80)) &&
+             data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 120 &&
+             data.clinicianLicenseNumber is string && data.clinicianLicenseNumber.size() >= 1 && data.clinicianLicenseNumber.size() <= 60 &&
+             data.allowViewNotes is bool &&
+             data.allowViewObservations is bool &&
+             data.allowManageCarePlan is bool &&
+             data.allowPrescribeMeds is bool &&
+             data.revoked is bool &&
+             data.expiresAtMillis is int &&
+             (!('acceptedAtLabel' in data) || (data.acceptedAtLabel is string && data.acceptedAtLabel.size() <= 60)) &&
+             data.expiresAt is timestamp &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /clinicians/{clinicianUid} {
+      allow get: if isSignedIn() && isValidId(clinicianUid);
+      allow list: if false;
+
+      allow create: if isOwner(clinicianUid) &&
+                       isValidId(clinicianUid) &&
+                       incoming().keys().hasAll([
+                         'uid', 'fullName', 'clinicName', 'licenseNumber', 'verifiedClinician', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'fullName', 'credentials', 'specialty', 'clinicName',
+                         'licenseNumber', 'phone', 'verifiedClinician', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidClinicianProfile(incoming(), clinicianUid);
+
+      allow update: if isOwner(clinicianUid) &&
+                       isValidId(clinicianUid) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidClinicianProfile(incoming(), clinicianUid);
+
+      allow delete: if isOwner(clinicianUid) && isValidId(clinicianUid);
+    }
+
+    match /clinicianInvites/{inviteCode} {
+      allow get: if isSignedIn() &&
+                    isValidId(inviteCode) &&
+                    ((resource.data.patientUid == request.auth.uid) ||
+                     (resource.data.revoked == false && resource.data.expiresAt > request.time));
+      allow list: if isSignedIn() && resource.data.patientUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteCode) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().revoked == false &&
+                       incoming().expiresAt > request.time &&
+                       incoming().keys().hasAll([
+                         'patientUid', 'patientDisplayName', 'allowViewNotes', 'allowViewObservations',
+                         'allowManageCarePlan', 'allowPrescribeMeds', 'expiresAtMillis', 'revoked',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'patientUid', 'patientDisplayName', 'allowViewNotes', 'allowViewObservations',
+                         'allowManageCarePlan', 'allowPrescribeMeds', 'expiresAtMillis', 'revoked',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidClinicianInvite(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(inviteCode) &&
+                       existing().patientUid == request.auth.uid &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'revoked', 'allowViewNotes', 'allowViewObservations',
+                         'allowManageCarePlan', 'allowPrescribeMeds', 'updatedAt'
+                       ]) &&
+                       isValidClinicianInvite(incoming());
+
+      allow delete: if isSignedIn() && isValidId(inviteCode) && existing().patientUid == request.auth.uid;
+    }
+
+    match /clinicianPatientLinks/{linkDocId} {
+      allow get: if isSignedIn() &&
+                    isValidId(linkDocId) &&
+                    (resource.data.patientUid == request.auth.uid || resource.data.clinicianUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.patientUid == request.auth.uid || resource.data.clinicianUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(linkDocId) &&
+                       isRegisteredClinician() &&
+                       incoming().clinicianUid == request.auth.uid &&
+                       incoming().clinicianUid != incoming().patientUid &&
+                       linkDocId == (incoming().patientUid + '_' + incoming().clinicianUid) &&
+                       incoming().revoked == false &&
+                       incoming().expiresAt > request.time &&
+                       exists(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)) &&
+                       get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.patientUid == incoming().patientUid &&
+                       get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.revoked == false &&
+                       get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.expiresAt > request.time &&
+                       incoming().allowViewNotes == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowViewNotes &&
+                       incoming().allowViewObservations == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowViewObservations &&
+                       incoming().allowManageCarePlan == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowManageCarePlan &&
+                       incoming().allowPrescribeMeds == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowPrescribeMeds &&
+                       incoming().keys().hasAll([
+                         'inviteCode', 'patientUid', 'patientDisplayName', 'clinicianUid',
+                         'clinicianName', 'clinicName', 'clinicianLicenseNumber',
+                         'allowViewNotes', 'allowViewObservations', 'allowManageCarePlan',
+                         'allowPrescribeMeds', 'revoked', 'expiresAtMillis', 'expiresAt',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'inviteCode', 'patientUid', 'patientDisplayName', 'clinicianUid',
+                         'clinicianName', 'clinicianCredentials', 'clinicName', 'clinicianLicenseNumber',
+                         'allowViewNotes', 'allowViewObservations', 'allowManageCarePlan',
+                         'allowPrescribeMeds', 'revoked', 'expiresAtMillis', 'acceptedAtLabel',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidClinicianPatientLink(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(linkDocId) &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().clinicianUid == existing().clinicianUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().patientUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'revoked', 'allowViewNotes', 'allowViewObservations',
+                             'allowManageCarePlan', 'allowPrescribeMeds', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           isRegisteredClinician() &&
+                           existing().clinicianUid == request.auth.uid &&
+                           incoming().revoked == false &&
+                           incoming().expiresAt > request.time &&
+                           exists(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)) &&
+                           get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.patientUid == existing().patientUid &&
+                           get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.revoked == false &&
+                           get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.expiresAt > request.time &&
+                           incoming().allowViewNotes == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowViewNotes &&
+                           incoming().allowViewObservations == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowViewObservations &&
+                           incoming().allowManageCarePlan == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowManageCarePlan &&
+                           incoming().allowPrescribeMeds == get(/databases/$(database)/documents/clinicianInvites/$(incoming().inviteCode)).data.allowPrescribeMeds
+                         )
+                       ) &&
+                       isValidClinicianPatientLink(incoming());
+
+      allow delete: if isSignedIn() && isValidId(linkDocId) && existing().patientUid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'patientName', 'preferredLanguage',
+                         'consentHealthData', 'consentCaregiverShare', 'consentLocationMaps',
+                         'notificationsEnabled', 'onboardingDone', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'patientName', 'ageRange', 'procedureType',
+                         'conditionsJson', 'conditionsSkipped', 'preferredLanguage',
+                         'spokenLanguageCode', 'voiceOutputLanguageCode', 'autoDetectLanguage',
+                         'autoTranslateNotes', 'voiceSpeed', 'voiceEngineMode',
+                         'themeMode', 'caregiverName', 'caregiverPhone', 'caregiverRelation',
+                         'consentHealthData', 'consentCaregiverShare', 'consentLocationMaps',
+                         'notificationsEnabled', 'reminderSoundEnabled', 'reminderVibrationEnabled',
+                         'onboardingDone',
+                         'largeTextEnabled', 'highContrastEnabled', 'reduceAnimationsEnabled',
+                         'gentleSpeechPace', 'privacyHideLockscreenDetails',
+                         'clinicianPhone', 'emergencyNumber',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPatientProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPatientProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'patientName', 'ageRange', 'procedureType',
+                         'conditionsJson', 'conditionsSkipped', 'preferredLanguage',
+                         'spokenLanguageCode', 'voiceOutputLanguageCode', 'autoDetectLanguage',
+                         'autoTranslateNotes', 'voiceSpeed', 'voiceEngineMode',
+                         'themeMode', 'caregiverName', 'caregiverPhone', 'caregiverRelation',
+                         'consentHealthData', 'consentCaregiverShare', 'consentLocationMaps',
+                         'notificationsEnabled', 'reminderSoundEnabled', 'reminderVibrationEnabled',
+                         'onboardingDone',
+                         'largeTextEnabled', 'highContrastEnabled', 'reduceAnimationsEnabled',
+                         'gentleSpeechPace', 'privacyHideLockscreenDetails',
+                         'clinicianPhone', 'emergencyNumber',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /carePlanMeta/{metaId} {
+        allow get: if (isOwner(userId) || clinicianCanManagePlan(userId) || clinicianCanViewNotes(userId)) && isValidId(metaId);
+        allow list: if isOwner(userId) || clinicianCanManagePlan(userId) || clinicianCanViewNotes(userId);
+
+        allow create: if isValidId(metaId) &&
+                         (
+                           (isOwner(userId) &&
+                            (!('clinicianVerified' in incoming()) || incoming().clinicianVerified == false) &&
+                            (!('verifiedByClinicianUid' in incoming()) || incoming().verifiedByClinicianUid == '')) ||
+                           (clinicianCanManagePlan(userId) &&
+                            incoming().verifiedByClinicianUid == request.auth.uid)
+                         ) &&
+                         incoming().keys().hasAll([
+                           'planTitle', 'clinicianName', 'clinicName', 'sourceLabel',
+                           'lastUpdatedLabel', 'nextAppointmentTitle', 'nextAppointmentDateTime',
+                           'sampleData', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'sourceLabel',
+                           'aboutPlan', 'warningSigns', 'planStatus',
+                           'lastUpdatedLabel', 'nextAppointmentTitle', 'nextAppointmentDateTime',
+                           'sampleData', 'clinicianVerified', 'verifiedByClinicianUid',
+                           'clinicianLicenseNumber', 'approvedAtLabel', 'revokedAtLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCarePlanMeta(incoming());
+
+        allow update: if isValidId(metaId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isOwner(userId) &&
+                            (!('clinicianVerified' in incoming()) || incoming().clinicianVerified == false) &&
+                            (!('verifiedByClinicianUid' in incoming()) || incoming().verifiedByClinicianUid == '')) ||
+                           (clinicianCanManagePlan(userId) &&
+                            incoming().verifiedByClinicianUid == request.auth.uid)
+                         ) &&
+                         isValidCarePlanMeta(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'sourceLabel',
+                           'aboutPlan', 'warningSigns', 'planStatus',
+                           'lastUpdatedLabel', 'nextAppointmentTitle', 'nextAppointmentDateTime',
+                           'sampleData', 'clinicianVerified', 'verifiedByClinicianUid',
+                           'clinicianLicenseNumber', 'approvedAtLabel', 'revokedAtLabel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(metaId);
+      }
+
+      match /carePlanVersions/{versionId} {
+        allow get: if (isOwner(userId) || clinicianCanManagePlan(userId)) && isValidId(versionId);
+        allow list: if isOwner(userId) || clinicianCanManagePlan(userId);
+
+        allow create: if isValidId(versionId) &&
+                         (
+                           (isOwner(userId) &&
+                            incoming().clinicianVerified == false &&
+                            (!('clinicianUid' in incoming()) || incoming().clinicianUid == '')) ||
+                           (clinicianCanManagePlan(userId) &&
+                            incoming().clinicianVerified == true &&
+                            incoming().clinicianUid == request.auth.uid)
+                         ) &&
+                         incoming().keys().hasAll([
+                           'planTitle', 'planVersion', 'clinicianName', 'clinicName',
+                           'clinicianVerified', 'planStatus', 'stepsJson', 'createdAtLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'clinicianUid',
+                           'clinicianVerified', 'planStatus', 'aboutPlan', 'warningSigns',
+                           'nextAppointmentTitle', 'nextAppointmentDateTime', 'stepsJson',
+                           'summaryNote', 'createdAtLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCarePlanVersion(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(versionId);
+      }
+
+      match /careSteps/{stepId} {
+        allow get: if (isOwner(userId) || clinicianCanManagePlan(userId)) && isValidId(stepId);
+        allow list: if isOwner(userId) || clinicianCanManagePlan(userId);
+
+        allow create: if (isOwner(userId) || clinicianCanManagePlan(userId)) &&
+                         isValidId(stepId) &&
+                         incoming().keys().hasAll([
+                           'stepOrder', 'title', 'instruction', 'scheduledDateLabel',
+                           'scheduledTimeLabel', 'category', 'completed',
+                           'clinicianSource', 'lastUpdatedLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'stepOrder', 'title', 'instruction', 'instructionKn', 'instructionHi',
+                           'scheduledDateLabel', 'scheduledTimeLabel', 'category', 'completed',
+                           'completedAtLabel', 'clinicianSource', 'lastUpdatedLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCareStep(incoming());
+
+        allow update: if (isOwner(userId) || clinicianCanManagePlan(userId)) &&
+                         isValidId(stepId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCareStep(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stepOrder', 'title', 'instruction', 'instructionKn', 'instructionHi',
+                           'scheduledDateLabel', 'scheduledTimeLabel', 'category',
+                           'completed', 'completedAtLabel', 'clinicianSource', 'lastUpdatedLabel', 'updatedAt'
+                         ]);
+
+        allow delete: if (isOwner(userId) || clinicianCanManagePlan(userId)) && isValidId(stepId);
+      }
+
+      match /medications/{medId} {
+        allow get: if (isOwner(userId) || clinicianCanPrescribe(userId) || clinicianCanManagePlan(userId)) && isValidId(medId);
+        allow list: if isOwner(userId) || clinicianCanPrescribe(userId) || clinicianCanManagePlan(userId);
+
+        allow create: if isValidId(medId) &&
+                         (
+                           (isOwner(userId) &&
+                            incoming().verificationStatus in ['UNVERIFIED_MENTION', 'PATIENT_CONFIRMED'] &&
+                            (!('prescribingClinicianUid' in incoming()) || incoming().prescribingClinicianUid == '')) ||
+                           (clinicianCanPrescribe(userId) &&
+                            incoming().verificationStatus == 'CLINICIAN_VERIFIED' &&
+                            incoming().prescribingClinicianUid == request.auth.uid)
+                         ) &&
+                         incoming().keys().hasAll([
+                           'medicationName', 'verificationStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'medicationName', 'clinicianApprovedDosage', 'clinicianApprovedFrequency',
+                           'timingSlots', 'startDate', 'endDate', 'prescribingClinician',
+                           'prescribingClinicianUid', 'clinicianLicenseNumber', 'verificationStatus',
+                           'sourceNoteOrPrescriptionRef', 'notes', 'patientUnderstood',
+                           'patientUnderstoodAtLabel', 'revoked', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMedication(incoming());
+
+        allow update: if isValidId(medId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMedication(incoming()) &&
+                         (
+                           (isOwner(userId) &&
+                            incoming().verificationStatus == existing().verificationStatus &&
+                            incoming().clinicianApprovedDosage == existing().clinicianApprovedDosage &&
+                            incoming().clinicianApprovedFrequency == existing().clinicianApprovedFrequency &&
+                            incoming().prescribingClinician == existing().prescribingClinician &&
+                            incoming().revoked == existing().revoked &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'patientUnderstood', 'patientUnderstoodAtLabel', 'updatedAt'
+                            ])) ||
+                           (clinicianCanPrescribe(userId) &&
+                            incoming().verificationStatus == 'CLINICIAN_VERIFIED' &&
+                            incoming().prescribingClinicianUid == request.auth.uid &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'medicationName', 'clinicianApprovedDosage', 'clinicianApprovedFrequency',
+                              'timingSlots', 'startDate', 'endDate', 'prescribingClinician',
+                              'prescribingClinicianUid', 'clinicianLicenseNumber', 'verificationStatus',
+                              'sourceNoteOrPrescriptionRef', 'notes', 'revoked', 'updatedAt'
+                            ]))
+                         );
+
+        allow delete: if isValidId(medId) &&
+                         ((isOwner(userId) && existing().verificationStatus != 'CLINICIAN_VERIFIED') ||
+                          clinicianCanPrescribe(userId));
+      }
+
+      match /journalEntries/{entryId} {
+        allow get: if (isOwner(userId) || clinicianCanViewObservations(userId)) && isValidId(entryId);
+        allow list: if isOwner(userId) || clinicianCanViewObservations(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'title', 'notes', 'symptoms', 'concerningFlag',
+                           'activityType', 'sharedWithCaregiver', 'recordedAtLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'title', 'notes', 'symptoms', 'concerningFlag',
+                           'activityType', 'photoUri', 'sharedWithCaregiver', 'recordedAtLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidJournalEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidJournalEntry(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'activityType', 'notes', 'symptoms', 'concerningFlag',
+                           'sharedWithCaregiver', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /voiceNotes/{noteId} {
+        allow get: if (isOwner(userId) || clinicianCanViewNotes(userId)) && isValidId(noteId);
+        allow list: if isOwner(userId) || clinicianCanViewNotes(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         (!('clinicianVerified' in incoming()) || incoming().clinicianVerified == false) &&
+                         (!('verifiedByClinicianUid' in incoming()) || incoming().verifiedByClinicianUid == '') &&
+                         (!('verifiedAtLabel' in incoming()) || incoming().verifiedAtLabel == '') &&
+                         incoming().keys().hasAll([
+                           'recordedAtLabel', 'originalLanguageCode', 'originalLanguageLabel',
+                           'originalTranscript', 'translatedLanguageCode', 'translatedTranscript',
+                           'patientObservation', 'painOrDiscomfort', 'careActivity',
+                           'questionsOrConcerns', 'additionalNotes', 'concerningFlag',
+                           'sharedWithCaregiver', 'usedOfflineFallback', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'noteId', 'patientId', 'category', 'createdAtMillis',
+                           'recordedAtLabel', 'speakerRole', 'clinicianName',
+                           'originalLanguageCode', 'originalLanguageLabel',
+                           'originalTranscript', 'translatedLanguageCode', 'translatedTranscript',
+                           'summary', 'patientObservation', 'painOrDiscomfort', 'careActivity',
+                           'questionsOrConcerns', 'mentionedSymptoms', 'mentionedActivities',
+                           'mentionedMedication', 'mentionedFollowUp', 'mentionedPrecautions',
+                           'uncertainTerms', 'additionalNotes', 'userConfirmed', 'clinicianVerified',
+                           'verifiedByClinicianUid', 'verifiedAtLabel',
+                           'recordingReference', 'audioRetainedWithConsent', 'diarizedSegmentsJson',
+                           'concerningFlag', 'sharedWithCaregiver', 'usedOfflineFallback',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVoiceNoteCommon(incoming(), userId);
+
+        allow update: if isValidId(noteId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidVoiceNoteCommon(incoming(), userId) &&
+                         (
+                           (isOwner(userId) &&
+                            (!('clinicianVerified' in incoming()) || incoming().clinicianVerified == false) &&
+                            (!('verifiedByClinicianUid' in incoming()) || incoming().verifiedByClinicianUid == '') &&
+                            (!('verifiedAtLabel' in incoming()) || incoming().verifiedAtLabel == '') &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'category', 'speakerRole', 'clinicianName',
+                              'originalTranscript', 'translatedTranscript', 'summary',
+                              'patientObservation', 'painOrDiscomfort', 'careActivity',
+                              'questionsOrConcerns', 'mentionedSymptoms', 'mentionedActivities',
+                              'mentionedMedication', 'mentionedFollowUp', 'mentionedPrecautions',
+                              'uncertainTerms', 'additionalNotes', 'userConfirmed', 'clinicianVerified',
+                              'verifiedByClinicianUid', 'verifiedAtLabel',
+                              'recordingReference', 'audioRetainedWithConsent', 'diarizedSegmentsJson',
+                              'concerningFlag', 'sharedWithCaregiver', 'updatedAt'
+                            ])) ||
+                           (clinicianCanViewNotes(userId) &&
+                            incoming().clinicianVerified == true &&
+                            incoming().verifiedByClinicianUid == request.auth.uid &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'clinicianVerified', 'verifiedByClinicianUid', 'verifiedAtLabel', 'updatedAt'
+                            ]))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll([
+                           'title', 'description', 'reminderType', 'hourOfDay', 'minute',
+                           'dateLabel', 'enabled', 'calendarSyncReady', 'calendarSyncStatus',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'title', 'description', 'reminderType', 'hourOfDay', 'minute',
+                           'dateLabel', 'scheduledDateIso', 'timingSlot', 'medicationId',
+                           'enabled', 'completed', 'completedAtLabel', 'missedAcknowledged',
+                           'prescriptionSource', 'calendarSyncReady',
+                           'calendarSyncStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCareReminder(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCareReminder(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'hourOfDay', 'minute',
+                           'dateLabel', 'scheduledDateIso', 'timingSlot',
+                           'enabled', 'completed', 'completedAtLabel', 'missedAcknowledged', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      match /voiceHistory/{msgId} {
+        allow get: if isOwner(userId) && isValidId(msgId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(msgId) &&
+                         incoming().keys().hasAll([
+                           'role', 'text', 'languageCode', 'escalationAlert',
+                           'timestampLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'role', 'text', 'languageCode', 'escalationAlert',
+                           'timestampLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVoiceMessage(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(msgId);
+      }
+
+      match /accessLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if (isOwner(userId) || hasActiveClinicianLink(userId)) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'actorLabel', 'action', 'details', 'timestampLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'actorLabel', 'action', 'details', 'timestampLabel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAccessAuditLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+
+    match /sharedCarePlans/{tokenId} {
+      allow get: if isSignedIn() &&
+                    isValidId(tokenId) &&
+                    ((resource.data.ownerUid == request.auth.uid) ||
+                     (resource.data.revoked == false && resource.data.expiresAt > request.time));
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(tokenId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().expiresAt > request.time &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'planTitle', 'planVersion', 'clinicianName', 'clinicName',
+                         'sourceLabel', 'aboutPlan', 'warningSigns', 'nextAppointmentTitle',
+                         'nextAppointmentDateTime', 'stepsJson', 'expiresAtMillis', 'revoked',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'planTitle', 'planVersion', 'clinicianName', 'clinicName',
+                         'sourceLabel', 'aboutPlan', 'warningSigns', 'nextAppointmentTitle',
+                         'nextAppointmentDateTime', 'stepsJson', 'expiresAtMillis', 'revoked',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSharedCarePlan(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(tokenId) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'updatedAt']) &&
+                       isValidSharedCarePlan(incoming());
+
+      allow delete: if isSignedIn() && isValidId(tokenId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /caregiverLinks/{linkId} {
+      allow get: if isSignedIn() &&
+                    isValidId(linkId) &&
+                    ((resource.data.ownerUid == request.auth.uid) ||
+                     (resource.data.revoked == false && resource.data.expiresAt > request.time));
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().expiresAt > request.time &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'patientDisplayName', 'caregiverName', 'caregiverPhone',
+                         'caregiverRelation', 'allowViewCarePlan', 'allowViewConsentedJournal',
+                         'revoked', 'expiresAtMillis', 'carePlanSummaryJson',
+                         'consentedJournalJson', 'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'patientDisplayName', 'caregiverName', 'caregiverPhone',
+                         'caregiverRelation', 'allowViewCarePlan', 'allowViewConsentedJournal',
+                         'revoked', 'expiresAtMillis', 'carePlanSummaryJson',
+                         'consentedJournalJson', 'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCaregiverLink(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'caregiverName', 'caregiverPhone', 'caregiverRelation',
+                         'allowViewCarePlan', 'allowViewConsentedJournal',
+                         'revoked', 'carePlanSummaryJson', 'consentedJournalJson',
+                         'expiresAt', 'expiresAtMillis', 'updatedAt'
+                       ]) &&
+                       isValidCaregiverLink(incoming());
+
+      allow delete: if isSignedIn() && isValidId(linkId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

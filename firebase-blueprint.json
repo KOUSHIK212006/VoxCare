@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "PatientProfile": {
+      "title": "PatientProfile",
+      "description": "Patient profile, theme mode, language preference, caregiver contact, and privacy consents.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "ageRange": { "type": "string" },
+        "procedureType": { "type": "string" },
+        "conditionsJson": { "type": "string" },
+        "conditionsSkipped": { "type": "boolean" },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "as", "bn", "brx", "doi", "gu", "hi", "kn", "ks", "kok", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta", "te", "ur"]
+        },
+        "spokenLanguageCode": { "type": "string" },
+        "voiceOutputLanguageCode": { "type": "string" },
+        "autoDetectLanguage": { "type": "boolean" },
+        "autoTranslateNotes": { "type": "boolean" },
+        "voiceSpeed": { "type": "number" },
+        "voiceEngineMode": { "type": "string", "enum": ["ON_DEVICE", "ENHANCED_MULTILINGUAL"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "caregiverName": { "type": "string" },
+        "caregiverPhone": { "type": "string" },
+        "caregiverRelation": { "type": "string" },
+        "consentHealthData": { "type": "boolean" },
+        "consentCaregiverShare": { "type": "boolean" },
+        "consentLocationMaps": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "reminderSoundEnabled": { "type": "boolean" },
+        "reminderVibrationEnabled": { "type": "boolean" },
+        "onboardingDone": { "type": "boolean" },
+        "largeTextEnabled": { "type": "boolean" },
+        "highContrastEnabled": { "type": "boolean" },
+        "reduceAnimationsEnabled": { "type": "boolean" },
+        "gentleSpeechPace": { "type": "boolean" },
+        "privacyHideLockscreenDetails": { "type": "boolean" },
+        "clinicianPhone": { "type": "string" },
+        "emergencyNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "patientName", "preferredLanguage", "consentHealthData",
+        "consentCaregiverShare", "consentLocationMaps", "notificationsEnabled",
+        "onboardingDone", "createdAt", "updatedAt"
+      ]
+    },
+    "CarePlanMeta": {
+      "title": "CarePlanMeta",
+      "description": "Metadata and versioning for the home wound-care plan.",
+      "type": "object",
+      "properties": {
+        "planTitle": { "type": "string" },
+        "planVersion": { "type": "string" },
+        "clinicianName": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "sourceLabel": { "type": "string" },
+        "aboutPlan": { "type": "string" },
+        "warningSigns": { "type": "string" },
+        "planStatus": { "type": "string", "enum": ["APPROVED", "SUPERSEDED", "EXPIRED", "REVOKED"] },
+        "lastUpdatedLabel": { "type": "string" },
+        "nextAppointmentTitle": { "type": "string" },
+        "nextAppointmentDateTime": { "type": "string" },
+        "sampleData": { "type": "boolean" },
+        "clinicianVerified": { "type": "boolean" },
+        "verifiedByClinicianUid": { "type": "string" },
+        "clinicianLicenseNumber": { "type": "string" },
+        "approvedAtLabel": { "type": "string" },
+        "revokedAtLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "planTitle", "clinicianName", "clinicName", "sourceLabel",
+        "lastUpdatedLabel", "nextAppointmentTitle", "nextAppointmentDateTime",
+        "sampleData", "createdAt", "updatedAt"
+      ]
+    },
+    "CarePlanVersionRecord": {
+      "title": "CarePlanVersionRecord",
+      "description": "Immutable historical care-plan revision record for clinician & patient review.",
+      "type": "object",
+      "properties": {
+        "planTitle": { "type": "string" },
+        "planVersion": { "type": "string" },
+        "clinicianName": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "clinicianUid": { "type": "string" },
+        "clinicianVerified": { "type": "boolean" },
+        "planStatus": { "type": "string", "enum": ["APPROVED", "SUPERSEDED", "EXPIRED", "REVOKED"] },
+        "aboutPlan": { "type": "string" },
+        "warningSigns": { "type": "string" },
+        "nextAppointmentTitle": { "type": "string" },
+        "nextAppointmentDateTime": { "type": "string" },
+        "stepsJson": { "type": "string" },
+        "summaryNote": { "type": "string" },
+        "createdAtLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "planTitle", "planVersion", "clinicianName", "clinicName",
+        "clinicianVerified", "planStatus", "stepsJson", "createdAtLabel",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CareStep": {
+      "title": "CareStep",
+      "description": "An individual wound-care instruction step.",
+      "type": "object",
+      "properties": {
+        "stepOrder": { "type": "integer" },
+        "title": { "type": "string" },
+        "instruction": { "type": "string" },
+        "instructionKn": { "type": "string" },
+        "instructionHi": { "type": "string" },
+        "scheduledDateLabel": { "type": "string" },
+        "scheduledTimeLabel": { "type": "string" },
+        "category": { "type": "string", "enum": ["DRESSING", "HYGIENE", "OBSERVATION", "APPOINTMENT", "MEDICATION_RX"] },
+        "completed": { "type": "boolean" },
+        "completedAtLabel": { "type": "string" },
+        "clinicianSource": { "type": "string" },
+        "lastUpdatedLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "stepOrder", "title", "instruction", "scheduledDateLabel",
+        "scheduledTimeLabel", "category", "completed", "clinicianSource",
+        "lastUpdatedLabel", "createdAt", "updatedAt"
+      ]
+    },
+    "MedicationInstruction": {
+      "title": "MedicationInstruction",
+      "description": "Medication guidance separating clinician-verified prescriptions from unverified voice mentions.",
+      "type": "object",
+      "properties": {
+        "medicationName": { "type": "string" },
+        "clinicianApprovedDosage": { "type": "string" },
+        "clinicianApprovedFrequency": { "type": "string" },
+        "timingSlots": { "type": "array", "items": { "type": "string" } },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "prescribingClinician": { "type": "string" },
+        "prescribingClinicianUid": { "type": "string" },
+        "clinicianLicenseNumber": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED_MENTION", "PATIENT_CONFIRMED", "CLINICIAN_VERIFIED"] },
+        "sourceNoteOrPrescriptionRef": { "type": "string" },
+        "notes": { "type": "string" },
+        "patientUnderstood": { "type": "boolean" },
+        "patientUnderstoodAtLabel": { "type": "string" },
+        "revoked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["medicationName", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Patient care journal record with optional notes, symptoms, photo URI, and caregiver sharing flag.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "symptoms": { "type": "string" },
+        "concerningFlag": { "type": "boolean" },
+        "activityType": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "sharedWithCaregiver": { "type": "boolean" },
+        "recordedAtLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "notes", "symptoms", "concerningFlag",
+        "activityType", "sharedWithCaregiver", "recordedAtLabel",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CareReminder": {
+      "title": "CareReminder",
+      "description": "Persistent scheduled care, appointment, or prescription-only reminder.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "reminderType": { "type": "string", "enum": ["CARE_STEP", "APPOINTMENT", "MEDICATION_RX"] },
+        "hourOfDay": { "type": "integer" },
+        "minute": { "type": "integer" },
+        "dateLabel": { "type": "string" },
+        "scheduledDateIso": { "type": "string" },
+        "timingSlot": { "type": "string" },
+        "medicationId": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "completedAtLabel": { "type": "string" },
+        "missedAcknowledged": { "type": "boolean" },
+        "prescriptionSource": { "type": "string" },
+        "calendarSyncReady": { "type": "boolean" },
+        "calendarSyncStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "description", "reminderType", "hourOfDay", "minute",
+        "dateLabel", "enabled", "calendarSyncReady", "calendarSyncStatus",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "VoiceMessage": {
+      "title": "VoiceMessage",
+      "description": "Multilingual voice assistant conversation history entry.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "as", "bn", "brx", "doi", "gu", "hi", "kn", "ks", "kok", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta", "te", "ur"]
+        },
+        "escalationAlert": { "type": "boolean" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "text", "languageCode", "escalationAlert", "timestampLabel", "createdAt", "updatedAt"]
+    },
+    "VoiceNote": {
+      "title": "VoiceNote",
+      "description": "Structured multilingual patient note or patient-captured doctor's advice preserving original transcript, neutral diarization, and clinician verification state.",
+      "type": "object",
+      "properties": {
+        "noteId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PATIENT_NOTE", "DOCTOR_ADVICE", "UNKNOWN"] },
+        "createdAtMillis": { "type": "integer" },
+        "recordedAtLabel": { "type": "string" },
+        "speakerRole": { "type": "string", "enum": ["PATIENT", "DOCTOR", "OTHER", "UNKNOWN", "OTHER_UNKNOWN"] },
+        "clinicianName": { "type": "string" },
+        "originalLanguageCode": { "type": "string" },
+        "originalLanguageLabel": { "type": "string" },
+        "originalTranscript": { "type": "string" },
+        "translatedLanguageCode": { "type": "string" },
+        "translatedTranscript": { "type": "string" },
+        "summary": { "type": "string" },
+        "patientObservation": { "type": "string" },
+        "painOrDiscomfort": { "type": "string" },
+        "careActivity": { "type": "string" },
+        "questionsOrConcerns": { "type": "string" },
+        "mentionedSymptoms": { "type": "string" },
+        "mentionedActivities": { "type": "string" },
+        "mentionedMedication": { "type": "string" },
+        "mentionedFollowUp": { "type": "string" },
+        "mentionedPrecautions": { "type": "string" },
+        "uncertainTerms": { "type": "string" },
+        "additionalNotes": { "type": "string" },
+        "userConfirmed": { "type": "boolean" },
+        "clinicianVerified": { "type": "boolean" },
+        "verifiedByClinicianUid": { "type": "string" },
+        "verifiedAtLabel": { "type": "string" },
+        "recordingReference": { "type": "string" },
+        "audioRetainedWithConsent": { "type": "boolean" },
+        "diarizedSegmentsJson": { "type": "string" },
+        "concerningFlag": { "type": "boolean" },
+        "sharedWithCaregiver": { "type": "boolean" },
+        "usedOfflineFallback": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "recordedAtLabel", "originalLanguageCode", "originalLanguageLabel", "originalTranscript",
+        "translatedLanguageCode", "translatedTranscript", "patientObservation", "painOrDiscomfort",
+        "careActivity", "questionsOrConcerns", "additionalNotes", "concerningFlag",
+        "sharedWithCaregiver", "usedOfflineFallback", "createdAt", "updatedAt"
+      ]
+    },
+    "AccessAuditLog": {
+      "title": "AccessAuditLog",
+      "description": "Immutable patient audit log of care plan updates, sharing tokens, clinician actions, and caregiver access events.",
+      "type": "object",
+      "properties": {
+        "actorLabel": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorLabel", "action", "details", "timestampLabel", "createdAt", "updatedAt"]
+    },
+    "SharedCarePlanToken": {
+      "title": "SharedCarePlanToken",
+      "description": "Expiring opaque-token care plan share reference without PHI inside the token string.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "planTitle": { "type": "string" },
+        "planVersion": { "type": "string" },
+        "clinicianName": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "sourceLabel": { "type": "string" },
+        "aboutPlan": { "type": "string" },
+        "warningSigns": { "type": "string" },
+        "nextAppointmentTitle": { "type": "string" },
+        "nextAppointmentDateTime": { "type": "string" },
+        "stepsJson": { "type": "string" },
+        "expiresAtMillis": { "type": "integer" },
+        "revoked": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "planTitle", "planVersion", "clinicianName", "clinicName",
+        "sourceLabel", "aboutPlan", "warningSigns", "nextAppointmentTitle",
+        "nextAppointmentDateTime", "stepsJson", "expiresAtMillis", "revoked",
+        "expiresAt", "createdAt", "updatedAt"
+      ]
+    },
+    "CaregiverLink": {
+      "title": "CaregiverLink",
+      "description": "Consent-scoped, revocable caregiver access record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "patientDisplayName": { "type": "string" },
+        "caregiverName": { "type": "string" },
+        "caregiverPhone": { "type": "string" },
+        "caregiverRelation": { "type": "string" },
+        "allowViewCarePlan": { "type": "boolean" },
+        "allowViewConsentedJournal": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "expiresAtMillis": { "type": "integer" },
+        "carePlanSummaryJson": { "type": "string" },
+        "consentedJournalJson": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "patientDisplayName", "caregiverName", "caregiverPhone",
+        "caregiverRelation", "allowViewCarePlan", "allowViewConsentedJournal",
+        "revoked", "expiresAtMillis", "carePlanSummaryJson", "consentedJournalJson",
+        "expiresAt", "createdAt", "updatedAt"
+      ]
+    },
+    "ClinicianProfile": {
+      "title": "ClinicianProfile",
+      "description": "Authenticated clinician identity and clinic credentials.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "credentials": { "type": "string" },
+        "specialty": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "phone": { "type": "string" },
+        "verifiedClinician": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "clinicName", "licenseNumber", "verifiedClinician", "createdAt", "updatedAt"]
+    },
+    "ClinicianInvite": {
+      "title": "ClinicianInvite",
+      "description": "Expiring, revocable patient invite allowing an authenticated clinician to establish a consent-scoped link.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "patientDisplayName": { "type": "string" },
+        "allowViewNotes": { "type": "boolean" },
+        "allowViewObservations": { "type": "boolean" },
+        "allowManageCarePlan": { "type": "boolean" },
+        "allowPrescribeMeds": { "type": "boolean" },
+        "expiresAtMillis": { "type": "integer" },
+        "revoked": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "patientUid", "patientDisplayName", "allowViewNotes", "allowViewObservations",
+        "allowManageCarePlan", "allowPrescribeMeds", "expiresAtMillis", "revoked",
+        "expiresAt", "createdAt", "updatedAt"
+      ]
+    },
+    "ClinicianPatientLink": {
+      "title": "ClinicianPatientLink",
+      "description": "Deterministic patientUid_clinicianUid link governing cross-user clinician access.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "patientDisplayName": { "type": "string" },
+        "clinicianUid": { "type": "string" },
+        "clinicianName": { "type": "string" },
+        "clinicianCredentials": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "clinicianLicenseNumber": { "type": "string" },
+        "allowViewNotes": { "type": "boolean" },
+        "allowViewObservations": { "type": "boolean" },
+        "allowManageCarePlan": { "type": "boolean" },
+        "allowPrescribeMeds": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "expiresAtMillis": { "type": "integer" },
+        "acceptedAtLabel": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteCode", "patientUid", "patientDisplayName", "clinicianUid",
+        "clinicianName", "clinicName", "clinicianLicenseNumber",
+        "allowViewNotes", "allowViewObservations", "allowManageCarePlan",
+        "allowPrescribeMeds", "revoked", "expiresAtMillis", "expiresAt",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clinicians/{clinicianUid}": { "schema": { "$ref": "#/entities/ClinicianProfile" } },
+    "/clinicianInvites/{inviteCode}": { "schema": { "$ref": "#/entities/ClinicianInvite" } },
+    "/clinicianPatientLinks/{linkDocId}": { "schema": { "$ref": "#/entities/ClinicianPatientLink" } },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/PatientProfile" } },
+    "/users/{userId}/carePlanMeta/{metaId}": { "schema": { "$ref": "#/entities/CarePlanMeta" } },
+    "/users/{userId}/carePlanVersions/{versionId}": { "schema": { "$ref": "#/entities/CarePlanVersionRecord" } },
+    "/users/{userId}/careSteps/{stepId}": { "schema": { "$ref": "#/entities/CareStep" } },
+    "/users/{userId}/medications/{medId}": { "schema": { "$ref": "#/entities/MedicationInstruction" } },
+    "/users/{userId}/journalEntries/{entryId}": { "schema": { "$ref": "#/entities/JournalEntry" } },
+    "/users/{userId}/voiceNotes/{noteId}": { "schema": { "$ref": "#/entities/VoiceNote" } },
+    "/users/{userId}/reminders/{reminderId}": { "schema": { "$ref": "#/entities/CareReminder" } },
+    "/users/{userId}/voiceHistory/{msgId}": { "schema": { "$ref": "#/entities/VoiceMessage" } },
+    "/users/{userId}/accessLogs/{logId}": { "schema": { "$ref": "#/entities/AccessAuditLog" } },
+    "/sharedCarePlans/{tokenId}": { "schema": { "$ref": "#/entities/SharedCarePlanToken" } },
+    "/caregiverLinks/{linkId}": { "schema": { "$ref": "#/entities/CaregiverLink" } }
+  }
+}

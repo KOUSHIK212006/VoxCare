@@ -1,0 +1,8 @@
+{
+  "name": "VoxCare",
+  "description": "Your voice-first, multilingual home wound-care companion for post-procedure recovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

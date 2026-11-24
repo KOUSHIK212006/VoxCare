@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="voxcare_offline_cache.xml" />
+    <exclude domain="sharedpref" path="voxcare_offline_retry_queue.xml" />
+    <exclude domain="sharedpref" path="voxcare_app_preferences.xml" />
+    <exclude domain="sharedpref" path="voxcare_theme_prefs.xml" />
+    <exclude domain="file" path="consented_note_audio" />
+    <exclude domain="file" path="journal_photos" />
+</full-backup-content>

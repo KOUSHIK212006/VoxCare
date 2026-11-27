@@ -10,6 +10,7 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Date
 
 enum class NoteCategory(val displayLabel: String) {
     PATIENT_NOTE("Patient Note"),
@@ -234,11 +235,12 @@ enum class PlanStatus(val label: String) {
     APPROVED("Approved"),
     SUPERSEDED("Superseded"),
     EXPIRED("Expired"),
-    REVOKED("Revoked");
+    REVOKED("Revoked"),
+    UNKNOWN("Unknown");
 
     companion object {
         fun safeValueOf(raw: String?): PlanStatus =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: APPROVED
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: UNKNOWN
     }
 }
 
@@ -253,7 +255,9 @@ data class CarePlanMeta(
     val sourceLabel: String = "",
     val aboutPlan: String = "",
     val warningSigns: String = "",
-    val planStatus: String = PlanStatus.APPROVED.name,
+    val planStatus: String = PlanStatus.UNKNOWN.name,
+    /** Firestore timestamp assigned from the clinician-selected expiry date. */
+    val expiresAt: Timestamp? = null,
     val lastUpdatedLabel: String = "",
     val nextAppointmentTitle: String = "",
     val nextAppointmentDateTime: String = "",
@@ -267,6 +271,10 @@ data class CarePlanMeta(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     fun statusEnum(): PlanStatus = PlanStatus.safeValueOf(planStatus)
+
+    fun isEligibleForPatientInstructions(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        statusEnum() == PlanStatus.APPROVED && clinicianVerified && !sampleData &&
+            expiresAt?.toDate()?.time?.let { it > nowMillis } == true
 }
 
 enum class CareStepCategory {
@@ -459,6 +467,13 @@ data class VoiceMessage(
     val text: String = "",
     val languageCode: String = "en",
     val escalationAlert: Boolean = false,
+    /** Empty on legacy records; legacy assistant content is never presumed clinically verified. */
+    val clinicalEvidenceId: String = "",
+    val clinicalPlanId: String = "",
+    val clinicalPlanVersion: String = "",
+    val clinicalPatientUid: String = "",
+    /** Set only in memory by the user-scoped history observer; never written to Firestore. */
+    val historyOwnerUid: String = "",
     val timestampLabel: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -599,7 +614,9 @@ data class CarePlanVersionRecord(
     val clinicName: String = "",
     val clinicianUid: String = "",
     val clinicianVerified: Boolean = false,
-    val planStatus: String = PlanStatus.APPROVED.name,
+    val planStatus: String = PlanStatus.UNKNOWN.name,
+    /** Firestore timestamp assigned from the clinician-selected expiry date. */
+    val expiresAt: Timestamp? = null,
     val aboutPlan: String = "",
     val warningSigns: String = "",
     val nextAppointmentTitle: String = "",

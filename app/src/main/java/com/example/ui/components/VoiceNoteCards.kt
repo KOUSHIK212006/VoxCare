@@ -662,6 +662,14 @@ fun SavedVoiceNoteCard(
 
         Spacer(modifier = Modifier.height(10.dp))
         val compactSummary = note.effectiveSummary()
+        if (!note.clinicianVerified) {
+            Text(
+                text = "AI-structured fields are unverified; review the original transcript.",
+                style = MaterialTheme.typography.labelSmall,
+                color = semantic.warning
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
         if (compactSummary.isNotBlank()) {
             Text(
                 text = compactSummary,
@@ -815,6 +823,13 @@ fun VoiceNoteDetailDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (note.clinicianVerified) semantic.success else MaterialTheme.colorScheme.primary
                 )
+                if (!note.clinicianVerified) {
+                    Text(
+                        text = "AI-structured fields and translation are unverified. Check them against the original transcript before acting on them.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = semantic.warning
+                    )
+                }
                 if (note.audioRetainedWithConsent && note.recordingReference.isNotBlank()) {
                     Text(
                         text = "Audio retained with explicit user consent.",

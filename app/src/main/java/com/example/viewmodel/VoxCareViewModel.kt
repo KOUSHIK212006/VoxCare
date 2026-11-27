@@ -1,14 +1,19 @@
 package com.example.viewmodel
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ai.AiResponseChunk
 import com.example.data.ai.StructuredVoiceNoteDraft
+import com.example.data.ai.VoiceHistorySafetyPolicy
 import com.example.data.ai.VoxAiRepository
 import com.example.data.firebase.VoxRepository
+import com.example.data.firebase.ServerConfirmedClinicalPlan
 import com.example.data.local.OfflineCarePlanCache
 import com.example.data.local.OfflineNoteRetryQueue
 import com.example.data.local.OfflinePlanStalenessInfo
@@ -51,6 +56,7 @@ import com.example.data.model.VoiceMessage
 import com.example.data.model.VoiceNote
 import com.example.data.model.VoiceRole
 import com.example.i18n.VoxLanguage
+import com.example.i18n.VoxStringsProvider
 import com.example.notifications.CareReminderScheduler
 import com.example.ui.theme.VoxThemeMode
 import com.example.ui.theme.VoxThemePrefs
@@ -61,6 +67,7 @@ import com.example.voice.VoxLanguageDetector
 import com.example.voice.VoxSpeakerDiarization
 import com.example.voice.VoxVoiceManager
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +77,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -119,6 +128,8 @@ class VoxCareViewModel(
     private val preferencesStore = VoxPreferencesStore(appContext)
     private val consentedAudioStorage = ConsentedAudioStorage(appContext)
     private val isFlushingOfflineQueue = AtomicBoolean(false)
+    private val _isUsingOfflineCache = MutableStateFlow(false)
+    val isUsingOfflineCache: StateFlow<Boolean> = _isUsingOfflineCache.asStateFlow()
 
     val profileState: StateFlow<UiState<PatientProfile?>> =
         repository.observePatientProfile(currentUserId)
@@ -137,6 +148,14 @@ class VoxCareViewModel(
             .map<List<CareStep>, UiState<List<CareStep>>> { UiState.Success(it) }
             .catch { error -> emit(unwrapFirestoreError("care steps", error)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
+
+    val serverConfirmedClinicalPlanState: StateFlow<ServerConfirmedClinicalPlan> =
+        repository.observeServerConfirmedClinicalPlan(currentUserId)
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(ServerConfirmedClinicalPlan())
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ServerConfirmedClinicalPlan())
 
     val medicationsState: StateFlow<UiState<List<MedicationInstruction>>> =
         repository.observeMedications(currentUserId)
@@ -168,10 +187,59 @@ class VoxCareViewModel(
             .catch { error -> emit(unwrapFirestoreError("reminders", error)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
 
-    val voiceHistoryState: StateFlow<UiState<List<VoiceMessage>>> =
+    val hasValidatedInternet: StateFlow<Boolean> = callbackFlow {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (manager == null) {
+            trySend(false)
+            close()
+            return@callbackFlow
+        }
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                trySend(isValidatedNetworkAvailable())
+            }
+            override fun onLost(network: Network) {
+                trySend(isValidatedNetworkAvailable())
+            }
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+            }
+        }
+        manager.registerDefaultNetworkCallback(callback)
+        trySend(isValidatedNetworkAvailable())
+        awaitClose { manager.unregisterNetworkCallback(callback) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    private val rawVoiceHistoryState: StateFlow<UiState<List<VoiceMessage>>> =
         repository.observeVoiceHistory(currentUserId)
             .map<List<VoiceMessage>, UiState<List<VoiceMessage>>> { UiState.Success(it) }
             .catch { error -> emit(unwrapFirestoreError("voice history", error)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
+
+    val voiceHistoryState: StateFlow<UiState<List<VoiceMessage>>> =
+        combine(
+                combine(rawVoiceHistoryState, hasValidatedInternet) { history, network -> history to network },
+                combine(_isUsingOfflineCache, serverConfirmedClinicalPlanState) { cached, serverPlan ->
+                    cached to serverPlan
+                }
+            ) { (history, networkAvailable), (usingOfflineCache, serverPlan) ->
+                val clinicalEvidenceEligible = networkAvailable && !usingOfflineCache &&
+                    serverPlan.isServerConfirmed && aiRepository.isEligibleClinicalPlan(serverPlan.meta)
+                when (history) {
+                    is UiState.Success -> UiState.Success(
+                        makeVoiceHistorySafeForDisplay(
+                            history.data,
+                            serverPlan.meta.takeIf { clinicalEvidenceEligible },
+                            serverPlan.steps.takeIf { clinicalEvidenceEligible }.orEmpty(),
+                            serverPlan.medications.takeIf { clinicalEvidenceEligible }.orEmpty(),
+                            currentUserId,
+                            clinicalEvidenceEligible
+                        )
+                    )
+                    is UiState.Error -> history
+                    UiState.Loading -> UiState.Loading
+                }
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
 
     val accessLogsState: StateFlow<UiState<List<AccessAuditLog>>> =
@@ -297,9 +365,6 @@ class VoxCareViewModel(
     val offlinePlanStalenessState: StateFlow<OfflinePlanStalenessInfo?> =
         _offlineSnapshotState.map { OfflineCarePlanCache.evaluateStaleness(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
-
-    private val _isUsingOfflineCache = MutableStateFlow(false)
-    val isUsingOfflineCache: StateFlow<Boolean> = _isUsingOfflineCache.asStateFlow()
 
     private val _pendingRetryCountState = MutableStateFlow(offlineRetryQueue.pendingCount(currentUserId))
     val pendingRetryCountState: StateFlow<Int> = _pendingRetryCountState.asStateFlow()
@@ -493,7 +558,7 @@ class VoxCareViewModel(
             .firstOrNull()
         if (firestoreError == null && error is CancellationException) throw error
         val root = firestoreError ?: error
-        Log.w(TAG, "Error observing $label", root)
+        Log.w(TAG, "Error observing $label (${root.javaClass.simpleName})")
         return UiState.Error(root.message ?: "Unable to load $label.")
     }
 
@@ -731,10 +796,17 @@ class VoxCareViewModel(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>,
         onSaved: () -> Unit = {}
     ) {
+        if (planStatus == PlanStatus.APPROVED &&
+            (expiresAtMillis == null || expiresAtMillis <= System.currentTimeMillis())
+        ) {
+            _bannerMessage.value = "Select a future expiry date before approving this plan."
+            return
+        }
         viewModelScope.launch {
             val meta = CarePlanMeta(
                 id = "current",
@@ -746,6 +818,7 @@ class VoxCareViewModel(
                 aboutPlan = aboutPlan,
                 warningSigns = warningSigns,
                 planStatus = planStatus.name,
+                expiresAt = expiresAtMillis?.let { Timestamp(Date(it)) },
                 lastUpdatedLabel = SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date()),
                 nextAppointmentTitle = nextAppointmentTitle,
                 nextAppointmentDateTime = nextAppointmentDateTime,
@@ -774,6 +847,11 @@ class VoxCareViewModel(
         (profileState.value as? UiState.Success)?.data?.privacyHideLockscreenDetails ?: true
 
     fun speakCareStep(step: CareStep) {
+        if (!canUseCurrentClinicalEvidence()) {
+            _activePlayingStepId.value = null
+            _bannerMessage.value = "Connect to the internet to verify that this care plan is still current before playback."
+            return
+        }
         if (_activePlayingStepId.value == step.id) {
             voiceManager.stopSpeaking()
             _activePlayingStepId.value = null
@@ -800,6 +878,7 @@ class VoxCareViewModel(
     }
 
     fun speakSavedVoiceMessage(message: VoiceMessage) {
+        if (!isMessageCurrentlySpeakable(message)) return
         val lang = VoxLanguage.fromCode(message.languageCode)
         voiceManager.speak(message.text, lang, speed = _preferencesState.value.voiceSpeed)
     }
@@ -1146,13 +1225,14 @@ class VoxCareViewModel(
             repository.saveVoiceMessage(userMsg)
 
             val profile = (profileState.value as? UiState.Success)?.data
-            val meta = (carePlanMetaState.value as? UiState.Success)?.data ?: _offlineSnapshotState.value?.meta
-            val steps = (careStepsState.value as? UiState.Success)?.data
-                ?: _offlineSnapshotState.value?.steps.orEmpty()
+            val requestPlan = serverConfirmedClinicalPlanState.value
+            val clinicalEvidenceEligible = canUseCurrentClinicalEvidence(requestPlan)
+            val meta = requestPlan.meta.takeIf { clinicalEvidenceEligible }
+            val steps = requestPlan.steps.takeIf { clinicalEvidenceEligible }.orEmpty()
             val reminders = (remindersState.value as? UiState.Success)?.data.orEmpty()
             val journal = (journalEntriesState.value as? UiState.Success)?.data.orEmpty()
             val history = (voiceHistoryState.value as? UiState.Success)?.data.orEmpty()
-            val medications = (medicationsState.value as? UiState.Success)?.data.orEmpty()
+            val medications = requestPlan.medications.takeIf { clinicalEvidenceEligible }.orEmpty()
 
             try {
                 aiRepository.streamGroundedResponse(
@@ -1167,29 +1247,51 @@ class VoxCareViewModel(
                     medications = medications
                 ).collect { chunk ->
                     when (chunk) {
-                        is AiResponseChunk.Partial -> {
-                            _streamingReply.value = chunk.text
-                            if (chunk.escalationAlert) {
-                                _activeEscalation.value = true
-                            }
-                        }
                         is AiResponseChunk.Complete -> {
                             _streamingReply.value = ""
+                            val releasePlan = serverConfirmedClinicalPlanState.value
+                            val releaseEligible = canUseCurrentClinicalEvidence(releasePlan)
+                            val releaseMeta = releasePlan.meta.takeIf { releaseEligible }
+                            val releaseSteps = releasePlan.steps.takeIf { releaseEligible }.orEmpty()
+                            val releaseMeds = releasePlan.medications.takeIf { releaseEligible }.orEmpty()
+                            val evidenceStillCurrent = chunk.evidenceId.isNotBlank() &&
+                                aiRepository.isResponseSupportedByCurrentEvidence(
+                                    answer = chunk.text,
+                                    evidenceId = chunk.evidenceId,
+                                    patientUid = currentUserId,
+                                    expectedPatientUid = currentUserId,
+                                    planId = releaseMeta?.id.orEmpty(),
+                                    planVersion = releaseMeta?.planVersion.orEmpty(),
+                                    question = cleanQuestion,
+                                    language = responseLanguage,
+                                    meta = releaseMeta,
+                                    careSteps = releaseSteps,
+                                    medications = releaseMeds
+                                )
+                            val releasedText = if (chunk.evidenceId.isBlank() || evidenceStillCurrent) {
+                                chunk.text
+                            } else {
+                                VoxStringsProvider.get(responseLanguage).missingPlanInfoFallback
+                            }
                             if (chunk.escalationAlert) {
                                 _activeEscalation.value = true
                             }
                             val assistantMsg = VoiceMessage(
                                 role = VoiceRole.ASSISTANT.name,
-                                text = chunk.text,
+                                text = releasedText,
                                 languageCode = responseLanguage.code,
                                 escalationAlert = chunk.escalationAlert,
+                                clinicalEvidenceId = chunk.evidenceId.takeIf { evidenceStillCurrent }.orEmpty(),
+                                clinicalPlanId = releaseMeta?.id.orEmpty().takeIf { evidenceStillCurrent }.orEmpty(),
+                                clinicalPlanVersion = releaseMeta?.planVersion.orEmpty().takeIf { evidenceStillCurrent }.orEmpty(),
+                                clinicalPatientUid = currentUserId.takeIf { evidenceStillCurrent }.orEmpty(),
                                 timestampLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
                             )
                             repository.saveVoiceMessage(assistantMsg)
 
                             if (autoSpeakReply) {
                                 val outputLang = if (prefs.autoDetectVoiceLanguage) responseLanguage else prefs.voiceOutputLanguage
-                                voiceManager.speak(chunk.text, outputLang, speed = prefs.voiceSpeed)
+                                voiceManager.speak(releasedText, outputLang, speed = prefs.voiceSpeed)
                             } else {
                                 voiceManager.setIdleState()
                             }
@@ -1199,7 +1301,7 @@ class VoxCareViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Voice assistant error", e)
+                Log.e(TAG, "Voice assistant request failed")
                 _streamingReply.value = ""
                 voiceManager.setIdleState()
                 _aiError.value = aiRepository.mapAiErrorToFriendlyMessage(e)
@@ -1209,7 +1311,9 @@ class VoxCareViewModel(
 
     fun repeatLastAssistantMessage() {
         val messages = (voiceHistoryState.value as? UiState.Success)?.data.orEmpty()
-        val lastAssistant = messages.lastOrNull { it.roleEnum() == VoiceRole.ASSISTANT } ?: return
+        val lastAssistant = messages.lastOrNull {
+            it.roleEnum() == VoiceRole.ASSISTANT && isMessageCurrentlySpeakable(it)
+        } ?: return
         val lang = VoxLanguage.fromCode(lastAssistant.languageCode)
         voiceManager.speak(lastAssistant.text, lang, speed = _preferencesState.value.voiceSpeed)
     }
@@ -1312,7 +1416,7 @@ class VoxCareViewModel(
             }
             Uri.fromFile(destFile).toString()
         } catch (e: Exception) {
-            Log.w(TAG, "Failed copying photo to app storage, falling back to source URI", e)
+            Log.w(TAG, "Failed copying photo to app storage; using source URI")
             uri.toString()
         }
     }
@@ -1352,7 +1456,7 @@ class VoxCareViewModel(
                 targetFile.delete()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to clean up local journal photo", e)
+            Log.w(TAG, "Failed to clean up local journal photo")
         }
     }
 
@@ -1861,12 +1965,19 @@ class VoxCareViewModel(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>,
         summaryNote: String = "Clinician Portal approval"
     ) {
         val link = selectedLinkedPatient.value ?: return
         val clinicianProfile = (clinicianProfileState.value as? UiState.Success)?.data ?: return
+        if (planStatus == PlanStatus.APPROVED &&
+            (expiresAtMillis == null || expiresAtMillis <= System.currentTimeMillis())
+        ) {
+            _bannerMessage.value = "Select a future expiry date before approving this plan."
+            return
+        }
         viewModelScope.launch {
             val meta = CarePlanMeta(
                 id = "current",
@@ -1878,6 +1989,7 @@ class VoxCareViewModel(
                 aboutPlan = aboutPlan,
                 warningSigns = warningSigns,
                 planStatus = planStatus.name,
+                expiresAt = expiresAtMillis?.let { Timestamp(Date(it)) },
                 nextAppointmentTitle = nextAppointmentTitle,
                 nextAppointmentDateTime = nextAppointmentDateTime,
                 sampleData = false
@@ -2162,6 +2274,98 @@ class VoxCareViewModel(
         super.onCleared()
         voiceManager.release()
     }
+
+    private fun makeVoiceHistorySafeForDisplay(
+        messages: List<VoiceMessage>,
+        meta: CarePlanMeta?,
+        steps: List<CareStep>,
+        medications: List<MedicationInstruction>,
+        patientUid: String,
+        networkAvailable: Boolean
+    ): List<VoiceMessage> {
+        val safeReplies = safeNonClinicalVoiceReplies()
+        return VoiceHistorySafetyPolicy.project(messages, patientUid, networkAvailable, safeReplies) { message, question ->
+            val revalidated = if (message.clinicalEvidenceId.isBlank()) {
+                aiRepository.isLegacyResponseSupportedByCurrentEvidence(
+                    answer = message.text,
+                    question = question,
+                    language = VoxLanguage.fromCode(message.languageCode),
+                    meta = meta,
+                    careSteps = steps,
+                    medications = medications
+                )
+            } else aiRepository.isResponseSupportedByCurrentEvidence(
+                    answer = message.text,
+                    evidenceId = message.clinicalEvidenceId,
+                    patientUid = message.clinicalPatientUid,
+                    expectedPatientUid = patientUid,
+                    planId = message.clinicalPlanId,
+                    planVersion = message.clinicalPlanVersion,
+                    question = question,
+                    language = VoxLanguage.fromCode(message.languageCode),
+                    meta = meta,
+                    careSteps = steps,
+                    medications = medications
+                )
+            revalidated
+        }
+    }
+
+    private fun safeNonClinicalVoiceReplies(): Set<String> = VoxLanguage.entries.flatMap { language ->
+        val strings = VoxStringsProvider.get(language)
+        listOf(strings.missingPlanInfoFallback, "${strings.escalationBannerTitle}. ${strings.escalationBannerBody}")
+    }.toSet()
+
+    private fun isMessageCurrentlySpeakable(message: VoiceMessage): Boolean {
+        val messages = (voiceHistoryState.value as? UiState.Success)?.data.orEmpty()
+        if (message.historyOwnerUid != currentUserId || message.roleEnum() != VoiceRole.ASSISTANT) return false
+        val index = messages.indexOfLast { it == message }
+        if (index < 0) return false
+        val isSafeNonClinicalReply = message.text.trim() in safeNonClinicalVoiceReplies()
+        val clinicalEvidenceCurrentlyEligible = !isSafeNonClinicalReply && canUseCurrentClinicalEvidence()
+        if (!VoiceHistorySafetyPolicy.maySpeak(isSafeNonClinicalReply, clinicalEvidenceCurrentlyEligible)) return false
+        if (isSafeNonClinicalReply) return true
+        val question = messages.take(index).lastOrNull { it.roleEnum() == VoiceRole.USER }?.text.orEmpty()
+        val meta = (carePlanMetaState.value as? UiState.Success)?.data ?: return false
+        val steps = (careStepsState.value as? UiState.Success)?.data ?: return false
+        val medications = (medicationsState.value as? UiState.Success)?.data.orEmpty()
+        return if (message.clinicalEvidenceId.isBlank()) {
+            aiRepository.isLegacyResponseSupportedByCurrentEvidence(
+                message.text, question, VoxLanguage.fromCode(message.languageCode), meta, steps, medications
+            )
+        } else {
+            aiRepository.isResponseSupportedByCurrentEvidence(
+                answer = message.text,
+                evidenceId = message.clinicalEvidenceId,
+                patientUid = message.clinicalPatientUid,
+                expectedPatientUid = currentUserId,
+                planId = message.clinicalPlanId,
+                planVersion = message.clinicalPlanVersion,
+                question = question,
+                language = VoxLanguage.fromCode(message.languageCode),
+                meta = meta,
+                careSteps = steps,
+                medications = medications
+            )
+        }
+    }
+
+    private fun isValidatedNetworkAvailable(): Boolean {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val active = manager.activeNetwork ?: return false
+        return manager.getNetworkCapabilities(active)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }
+
+    private fun canUseCurrentClinicalEvidence(
+        plan: ServerConfirmedClinicalPlan = serverConfirmedClinicalPlanState.value
+    ): Boolean =
+        ClinicalQnaEligibility.canUse(
+            hasValidatedInternet = isValidatedNetworkAvailable(),
+            isUsingOfflineCache = _isUsingOfflineCache.value,
+            serverPlan = plan,
+            aiRepository = aiRepository
+        )
 
     data class StepSpeechDecision(
         val allowed: Boolean,

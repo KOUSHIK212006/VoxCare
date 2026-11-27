@@ -1,6 +1,7 @@
 package com.example.data.firebase
 
 import android.content.Context
+import android.util.Log
 import com.example.R
 import com.example.data.local.OfflineCarePlanCache
 import com.example.data.local.VoxVoiceEngineMode
@@ -35,11 +36,14 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -50,6 +54,23 @@ import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+data class CarePlanServerFreshness(
+    val metaFromCache: Boolean,
+    val stepsFromCache: Boolean,
+    val medicationsFromCache: Boolean
+) {
+    val isServerConfirmed: Boolean get() = !metaFromCache && !stepsFromCache && !medicationsFromCache
+}
+
+data class ServerConfirmedClinicalPlan(
+    val meta: CarePlanMeta? = null,
+    val steps: List<CareStep> = emptyList(),
+    val medications: List<MedicationInstruction> = emptyList(),
+    val isServerConfirmed: Boolean = false
+)
+
+private data class ObservedSnapshot<T>(val value: T, val isFromCache: Boolean)
 
 class VoxRepository(
     private val db: FirebaseFirestore,
@@ -150,6 +171,56 @@ class VoxRepository(
         )
     }
 
+    /**
+     * Carries data and its Firestore provenance together. Metadata-only changes are included so
+     * cached-to-server transitions are observable without allowing cached values to authorize AI.
+     */
+    fun observeServerConfirmedClinicalPlan(userId: String): Flow<ServerConfirmedClinicalPlan> {
+        val userRef = db.collection("users").document(userId)
+        val meta = userRef.collection("carePlanMeta").document("current")
+            .snapshots(MetadataChanges.INCLUDE)
+            .map { snapshot ->
+                ObservedSnapshot(
+                    snapshot.toObject(CarePlanMeta::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+                    snapshot.metadata.isFromCache
+                )
+            }
+        val steps = userRef.collection("careSteps")
+            .orderBy("stepOrder", Query.Direction.ASCENDING)
+            .snapshots(MetadataChanges.INCLUDE)
+            .map { snapshot ->
+                ObservedSnapshot(
+                    snapshot.toObjects(CareStep::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+                    snapshot.metadata.isFromCache
+                )
+            }
+        val medications = userRef.collection("medications")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .snapshots(MetadataChanges.INCLUDE)
+            .map { snapshot ->
+                ObservedSnapshot(
+                    snapshot.toObjects(MedicationInstruction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+                    snapshot.metadata.isFromCache
+                )
+            }
+        return combine(meta, steps, medications) { observedMeta, observedSteps, observedMeds ->
+            ServerConfirmedClinicalPlan(
+                meta = observedMeta.value,
+                steps = observedSteps.value,
+                medications = observedMeds.value,
+                isServerConfirmed = CarePlanServerFreshness(
+                    metaFromCache = observedMeta.isFromCache,
+                    stepsFromCache = observedSteps.isFromCache,
+                    medicationsFromCache = observedMeds.isFromCache
+                ).isServerConfirmed
+            )
+        }.distinctUntilChanged().catch { error ->
+            if (error is CancellationException) throw error
+            Log.w("VoxRepository", "Care-plan server freshness could not be confirmed")
+            emit(ServerConfirmedClinicalPlan())
+        }
+    }
+
     fun observeJournalEntries(userId: String): Flow<List<JournalEntry>> = flow {
         val path = "users/$userId/journalEntries"
         emitAll(
@@ -204,7 +275,7 @@ class VoxRepository(
                         snapshot.toObjects(
                             VoiceMessage::class.java,
                             DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                        )
+                        ).map { it.copy(historyOwnerUid = userId) }
                     },
                 userId,
                 OperationType.LIST,
@@ -866,6 +937,7 @@ class VoxRepository(
                     "aboutPlan" to cleanAbout,
                     "warningSigns" to cleanWarnings,
                     "planStatus" to cleanStatus,
+                    "expiresAt" to (meta.expiresAt ?: Timestamp(Date(0L))),
                     "lastUpdatedLabel" to cleanUpdated,
                     "nextAppointmentTitle" to cleanApptTitle,
                     "nextAppointmentDateTime" to cleanApptDate,
@@ -1208,6 +1280,10 @@ class VoxRepository(
                 "text" to message.text.trim().take(4000).ifBlank { "..." },
                 "languageCode" to VoxLanguage.fromCode(message.languageCode).code,
                 "escalationAlert" to message.escalationAlert,
+                "clinicalEvidenceId" to message.clinicalEvidenceId,
+                "clinicalPlanId" to message.clinicalPlanId,
+                "clinicalPlanVersion" to message.clinicalPlanVersion,
+                "clinicalPatientUid" to message.clinicalPatientUid,
                 "timestampLabel" to message.timestampLabel.ifBlank {
                     SimpleDateFormat("hh:mm a", Locale.US).format(Date())
                 }.take(60),
@@ -1973,6 +2049,9 @@ class VoxRepository(
             val metaRef = patientRef.collection("carePlanMeta").document("current")
             docPath = metaRef.path
 
+            val existingMetaSnapshot = metaRef.get().await()
+            val preservedCreatedAt: Any = existingMetaSnapshot.getTimestamp("createdAt")
+                ?: FieldValue.serverTimestamp()
             val existingSteps = patientRef.collection("careSteps").get().await()
             val batch = db.batch()
             existingSteps.documents.forEach { batch.delete(it.reference) }
@@ -1984,6 +2063,12 @@ class VoxRepository(
             val clinicianLabel = meta.clinicianName.trim().ifBlank { clinicianProfile.fullName }.take(100)
             val clinicLabel = meta.clinicName.trim().ifBlank { clinicianProfile.clinicName }.take(120)
             val statusName = PlanStatus.safeValueOf(meta.planStatus).name
+            val expiryMillis = meta.expiresAt?.toDate()?.time
+            if (statusName == PlanStatus.APPROVED.name &&
+                (expiryMillis == null || expiryMillis <= System.currentTimeMillis())
+            ) {
+                return Result.failure(IllegalArgumentException("A future plan expiry date is required for approval."))
+            }
 
             batch.set(
                 metaRef,
@@ -1996,6 +2081,7 @@ class VoxRepository(
                     "aboutPlan" to meta.aboutPlan.trim().take(1000),
                     "warningSigns" to meta.warningSigns.trim().take(1000),
                     "planStatus" to statusName,
+                    "expiresAt" to (meta.expiresAt ?: Timestamp(Date(0L))),
                     "lastUpdatedLabel" to nowDateLabel,
                     "nextAppointmentTitle" to meta.nextAppointmentTitle.trim().take(120).ifBlank { "Follow-Up Visit" },
                     "nextAppointmentDateTime" to meta.nextAppointmentDateTime.trim().take(80).ifBlank { "To be confirmed" },
@@ -2005,7 +2091,7 @@ class VoxRepository(
                     "clinicianLicenseNumber" to clinicianProfile.licenseNumber.trim().take(60),
                     "approvedAtLabel" to approvedAtLabel,
                     "revokedAtLabel" to if (statusName == PlanStatus.REVOKED.name) approvedAtLabel else "",
-                    "createdAt" to FieldValue.serverTimestamp(),
+                    "createdAt" to preservedCreatedAt,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             )
@@ -2059,6 +2145,7 @@ class VoxRepository(
                     "clinicianUid" to clinicianUid,
                     "clinicianVerified" to true,
                     "planStatus" to statusName,
+                    "expiresAt" to (meta.expiresAt ?: Timestamp(Date(0L))),
                     "aboutPlan" to meta.aboutPlan.trim().take(1000),
                     "warningSigns" to meta.warningSigns.trim().take(1000),
                     "nextAppointmentTitle" to meta.nextAppointmentTitle.trim().take(120).ifBlank { "Follow-Up Visit" },

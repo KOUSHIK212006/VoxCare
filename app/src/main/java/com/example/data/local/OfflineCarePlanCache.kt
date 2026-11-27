@@ -97,6 +97,7 @@ class OfflineCarePlanCache(context: Context) {
             put("aboutPlan", meta.aboutPlan)
             put("warningSigns", meta.warningSigns)
             put("planStatus", meta.planStatus)
+            put("expiresAtMillis", meta.expiresAt?.toDate()?.time)
             put("lastUpdatedLabel", meta.lastUpdatedLabel)
             put("nextAppointmentTitle", meta.nextAppointmentTitle)
             put("nextAppointmentDateTime", meta.nextAppointmentDateTime)
@@ -117,7 +118,8 @@ class OfflineCarePlanCache(context: Context) {
             sourceLabel = obj.optString("sourceLabel", ""),
             aboutPlan = obj.optString("aboutPlan", ""),
             warningSigns = obj.optString("warningSigns", ""),
-            planStatus = obj.optString("planStatus", "APPROVED"),
+            planStatus = obj.optString("planStatus", "UNKNOWN"),
+            expiresAt = (obj.opt("expiresAtMillis") as? Number)?.toLong()?.let { com.google.firebase.Timestamp(Date(it)) },
             lastUpdatedLabel = obj.optString("lastUpdatedLabel", ""),
             nextAppointmentTitle = obj.optString("nextAppointmentTitle", ""),
             nextAppointmentDateTime = obj.optString("nextAppointmentDateTime", ""),

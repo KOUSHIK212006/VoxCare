@@ -102,7 +102,10 @@ fun RecoveryTimelineScreen(
     onBack: () -> Unit,
     voiceNotesState: UiState<List<VoiceNote>> = UiState.Success(emptyList()),
     medicationsState: UiState<List<MedicationInstruction>> = UiState.Success(emptyList()),
-    carePlanVersionsState: UiState<List<CarePlanVersionRecord>> = UiState.Success(emptyList())
+    carePlanVersionsState: UiState<List<CarePlanVersionRecord>> = UiState.Success(emptyList()),
+    hasValidatedInternet: Boolean = false,
+    isUsingOfflineCache: Boolean = false,
+    isServerConfirmed: Boolean = false
 ) {
     BackHandler { onBack() }
 
@@ -117,10 +120,12 @@ fun RecoveryTimelineScreen(
     val voiceNotes = (voiceNotesState as? UiState.Success)?.data.orEmpty()
     val medications = (medicationsState as? UiState.Success)?.data.orEmpty()
     val versions = (carePlanVersionsState as? UiState.Success)?.data.orEmpty()
+    val currentPlanEligible = rememberPlanInstructionEligibility(meta, hasValidatedInternet, isUsingOfflineCache, isServerConfirmed)
+    val eligibleMedications = if (currentPlanEligible) medications else emptyList()
 
-    val events = remember(language, meta, steps, journal, reminders, voiceNotes, medications, versions) {
+    val events = remember(language, meta, currentPlanEligible, steps, journal, reminders, voiceNotes, eligibleMedications, versions) {
         buildList {
-            if (meta != null && meta.nextAppointmentTitle.isNotBlank()) {
+            if (currentPlanEligible && meta != null && meta.nextAppointmentTitle.isNotBlank()) {
                 add(
                     TimelineEvent(
                         id = "appt_next",
@@ -145,14 +150,14 @@ fun RecoveryTimelineScreen(
                         subtitle = "${ver.clinicianName} · ${ver.clinicName} · ${ver.summaryNote.ifBlank { ver.statusEnum().label }}",
                         timeLabel = ver.createdAtLabel,
                         statusLabel = "Plan ${ver.statusEnum().label}",
-                        originLabel = if (ver.clinicianVerified) "Clinician-Verified" else "Self-Entered",
-                        isClinicianVerified = ver.clinicianVerified,
+                        originLabel = "Historical record",
+                        isClinicianVerified = false,
                         sortTimestampMillis = ver.createdAt?.toDate()?.time ?: 0L,
                         icon = Icons.Rounded.History
                     )
                 )
             }
-            steps.forEach { step ->
+            (if (currentPlanEligible) steps else emptyList()).forEach { step ->
                 add(
                     TimelineEvent(
                         id = "step_${step.id}",
@@ -169,7 +174,7 @@ fun RecoveryTimelineScreen(
                     )
                 )
             }
-            medications.forEach { med ->
+            eligibleMedications.forEach { med ->
                 val verified = med.verificationStatusEnum() == MedicationVerificationStatus.CLINICIAN_VERIFIED && !med.revoked
                 add(
                     TimelineEvent(

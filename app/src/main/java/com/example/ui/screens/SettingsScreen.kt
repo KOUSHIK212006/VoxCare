@@ -47,6 +47,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,9 +62,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +82,8 @@ import com.example.data.local.VoxAsrProviderChoice
 import com.example.data.local.VoxPreferencesStore
 import com.example.data.local.VoxTtsProviderChoice
 import com.example.data.local.VoxVoiceEngineMode
+import com.example.data.ai.LocalModelAccess
+import com.example.data.ai.LocalModelStatus
 import com.example.data.model.CaregiverLink
 import com.example.data.model.PatientCondition
 import com.example.data.model.PatientProfile
@@ -96,6 +101,8 @@ import com.example.ui.theme.LocalVoxSemanticColors
 import com.example.ui.theme.VoxThemeMode
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private enum class SettingsLanguageTarget {
     DISPLAY,
@@ -109,6 +116,7 @@ fun SettingsScreen(
     language: VoxLanguage,
     themeMode: VoxThemeMode,
     preferences: VoxAppPreferences,
+    localModelManager: LocalModelAccess? = null,
     profile: PatientProfile?,
     caregiverLinksState: UiState<List<CaregiverLink>>,
     voiceDiagnostics: String,
@@ -129,6 +137,11 @@ fun SettingsScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val modelStatusFlow = remember(localModelManager) {
+        localModelManager?.status ?: MutableStateFlow(LocalModelStatus.NotDownloaded)
+    }
+    val localModelStatus by modelStatusFlow.collectAsState()
     val strings = VoxStringsProvider.get(language)
     val semantic = LocalVoxSemanticColors.current
 
@@ -136,6 +149,8 @@ fun SettingsScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showConditionsDialog by remember { mutableStateOf(false) }
+    var showModelDownloadConsent by remember { mutableStateOf(false) }
+    var showModelDeleteConfirmation by remember { mutableStateOf(false) }
 
     // Editable profile fields
     var fullName by remember(profile?.patientName) { mutableStateOf(profile?.patientName ?: "") }
@@ -557,6 +572,76 @@ fun SettingsScreen(
                                     .testTag("settings_tts_system_button")
                             ) {
                                 Text(strings.ttsOpenSettingsLabel)
+                            }
+                        }
+                    }
+                }
+
+                if (localModelManager != null) item {
+                    VoxCard {
+                        SettingsSectionHeader(
+                            icon = Icons.Rounded.Settings,
+                            title = "On-device AI model"
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        when (val modelStatus = localModelStatus) {
+                            LocalModelStatus.NotDownloaded -> {
+                                Text("Status: Not downloaded")
+                                Text(
+                                    "The optional Qwen model is stored only on this device. It is not downloaded automatically.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { showModelDownloadConsent = true },
+                                    modifier = Modifier.testTag("local_model_download_button")
+                                ) { Text("Download model ? 464 MiB") }
+                            }
+                            is LocalModelStatus.Downloading -> {
+                                Text("Status: Downloading")
+                                Text(
+                                    "${formatModelBytes(modelStatus.downloadedBytes)} of ${formatModelBytes(modelStatus.totalBytes)}",
+                                    modifier = Modifier.testTag("local_model_download_size")
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                LinearProgressIndicator(
+                                    progress = {
+                                        if (modelStatus.totalBytes > 0L) {
+                                        modelStatus.downloadedBytes.toFloat() / modelStatus.totalBytes
+                                        } else 0f
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("local_model_download_progress")
+                                )
+                            }
+                            is LocalModelStatus.Ready -> {
+                                Text("Status: Ready ? ${formatModelBytes(modelStatus.downloadedBytes)} verified")
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = { showModelDeleteConfirmation = true },
+                                    modifier = Modifier.testTag("local_model_delete_button")
+                                ) { Text("Delete downloaded model") }
+                            }
+                            is LocalModelStatus.Failed -> {
+                                Text("Status: Failed")
+                                Text(
+                                    when (modelStatus.reason) {
+                                        com.example.data.ai.LocalModelFailure.INSUFFICIENT_STORAGE -> "There is not enough free storage for the model. Free storage and retry."
+                                        com.example.data.ai.LocalModelFailure.NETWORK -> "The download was interrupted by a network problem. Retry when connected."
+                                        com.example.data.ai.LocalModelFailure.INTEGRITY -> "The downloaded file failed its integrity check and was removed. Retry the download."
+                                        com.example.data.ai.LocalModelFailure.STORAGE -> "The model could not be saved or removed. Check available storage and retry."
+                                        com.example.data.ai.LocalModelFailure.INTERRUPTED -> "The download was interrupted and the partial file was removed. Retry when ready."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { showModelDownloadConsent = true },
+                                    modifier = Modifier.testTag("local_model_retry_button")
+                                ) { Text("Retry model download") }
                             }
                         }
                     }
@@ -1166,7 +1251,55 @@ fun SettingsScreen(
             }
         )
     }
+
+    if (showModelDownloadConsent) {
+        AlertDialog(
+            onDismissRequest = { showModelDownloadConsent = false },
+            title = { Text("Download on-device AI model?") },
+            text = {
+                Text("This downloads 464 MiB from the official Hugging Face model repository to this device. The download does not include patient information. The model will be checked before it is made available.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showModelDownloadConsent = false
+                        scope.launch { localModelManager?.download(consentGranted = true) }
+                    },
+                    modifier = Modifier.testTag("local_model_consent_confirm")
+                ) { Text("Download") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showModelDownloadConsent = false },
+                    modifier = Modifier.testTag("local_model_consent_cancel")
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showModelDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showModelDeleteConfirmation = false },
+            title = { Text("Delete on-device model?") },
+            text = { Text("The model will be deleted from this device after any active inference finishes. Gemini remains available.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showModelDeleteConfirmation = false
+                        scope.launch { localModelManager?.deleteModel() }
+                    },
+                    modifier = Modifier.testTag("local_model_delete_confirm")
+                ) { Text("Delete model") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showModelDeleteConfirmation = false }) { Text("Cancel") }
+            }
+        )
+    }
 }
+
+private fun formatModelBytes(bytes: Long): String =
+    String.format(Locale.US, "%.1f MiB", bytes.toDouble() / (1024.0 * 1024.0))
 
 @Composable
 private fun SettingsSectionHeader(

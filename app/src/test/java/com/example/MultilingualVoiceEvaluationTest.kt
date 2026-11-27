@@ -614,7 +614,7 @@ class MultilingualVoiceEvaluationTest {
                     currentMeta = DemoSeedData.sampleCarePlanMeta(),
                     currentSteps = DemoSeedData.sampleCareSteps(),
                     onBack = {},
-                    onSaveCarePlan = { _, version, _, _, _, _, _, _, _, _ ->
+                    onSaveCarePlan = { _, version, _, _, _, _, _, _, _, _, _ ->
                         savedVersion = version
                     }
                 )

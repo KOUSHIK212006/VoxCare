@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CarePlanMeta
@@ -89,6 +91,10 @@ import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.VoxCard
 import com.example.ui.theme.LocalVoxSemanticColors
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private val TIMING_SLOT_PRESETS = listOf(
     "Morning (08:00)",
@@ -113,6 +119,7 @@ fun ClinicianPortalScreen(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>
     ) -> Unit,
@@ -143,10 +150,11 @@ fun ClinicianPortalScreen(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>,
         summaryNote: String
-    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
     onPrescribeMedicationForPatient: (MedicationInstruction) -> Unit = {}
 ) {
     BackHandler { onBack() }
@@ -249,12 +257,14 @@ private fun DischargeEntryTabContent(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>
     ) -> Unit
 ) {
     val strings = VoxStringsProvider.get(language)
     val semantic = LocalVoxSemanticColors.current
+    val context = LocalContext.current
 
     var isPortalUnlocked by remember { mutableStateOf(false) }
     var attestedAuthorization by remember { mutableStateOf(false) }
@@ -283,8 +293,11 @@ private fun DischargeEntryTabContent(
     var nextAppointmentDateTime by remember(currentMeta) {
         mutableStateOf(currentMeta?.nextAppointmentDateTime ?: "")
     }
+    var planExpiresAtMillis by remember(currentMeta?.expiresAt) {
+        mutableStateOf(currentMeta?.expiresAt?.toDate()?.time)
+    }
     var selectedStatus by remember(currentMeta) {
-        mutableStateOf(currentMeta?.statusEnum() ?: PlanStatus.APPROVED)
+        mutableStateOf(currentMeta?.statusEnum() ?: PlanStatus.UNKNOWN)
     }
 
     val editableSteps = remember(currentSteps) {
@@ -437,6 +450,32 @@ private fun DischargeEntryTabContent(
                                     .weight(0.58f)
                                     .testTag("clinician_name_input")
                             )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val calendar = Calendar.getInstance().apply {
+                                    timeInMillis = planExpiresAtMillis ?: System.currentTimeMillis()
+                                }
+                                DatePickerDialog(
+                                    context,
+                                    { _, year, month, day ->
+                                        calendar.set(year, month, day, 23, 59, 59)
+                                        calendar.set(Calendar.MILLISECOND, 999)
+                                        planExpiresAtMillis = calendar.timeInMillis
+                                    },
+                                    calendar.get(Calendar.YEAR),
+                                    calendar.get(Calendar.MONTH),
+                                    calendar.get(Calendar.DAY_OF_MONTH)
+                                ).show()
+                            },
+                            modifier = Modifier.testTag("clinician_plan_expiry_button")
+                        ) {
+                            val expiryLabel = planExpiresAtMillis?.let {
+                                SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it))
+                            } ?: "Required: select plan expiry date"
+                            Text("Plan expires: $expiryLabel")
                         }
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -607,6 +646,7 @@ private fun DischargeEntryTabContent(
                                 warningSigns,
                                 nextAppointmentTitle,
                                 nextAppointmentDateTime,
+                                planExpiresAtMillis,
                                 selectedStatus,
                                 editableSteps.mapIndexed { idx, step ->
                                     step.copy(
@@ -692,6 +732,7 @@ private fun ClinicianTeamWorkflowTabContent(
         warningSigns: String,
         nextAppointmentTitle: String,
         nextAppointmentDateTime: String,
+        expiresAtMillis: Long?,
         planStatus: PlanStatus,
         steps: List<CareStep>,
         summaryNote: String
@@ -736,6 +777,10 @@ private fun ClinicianTeamWorkflowTabContent(
     var linkedApptTime by remember(selectedLinkedPatient?.patientUid, patientMeta?.nextAppointmentDateTime) {
         mutableStateOf(patientMeta?.nextAppointmentDateTime ?: "")
     }
+    var linkedPlanExpiresAtMillis by remember(selectedLinkedPatient?.patientUid, patientMeta?.expiresAt) {
+        mutableStateOf(patientMeta?.expiresAt?.toDate()?.time)
+    }
+    val context = LocalContext.current
 
     var rxMedName by remember { mutableStateOf("") }
     var rxDosage by remember { mutableStateOf("") }
@@ -1140,6 +1185,31 @@ private fun ClinicianTeamWorkflowTabContent(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    val calendar = Calendar.getInstance().apply {
+                                        timeInMillis = linkedPlanExpiresAtMillis ?: System.currentTimeMillis()
+                                    }
+                                    DatePickerDialog(
+                                        context,
+                                        { _, year, month, day ->
+                                            calendar.set(year, month, day, 23, 59, 59)
+                                            calendar.set(Calendar.MILLISECOND, 999)
+                                            linkedPlanExpiresAtMillis = calendar.timeInMillis
+                                        },
+                                        calendar.get(Calendar.YEAR),
+                                        calendar.get(Calendar.MONTH),
+                                        calendar.get(Calendar.DAY_OF_MONTH)
+                                    ).show()
+                                },
+                                modifier = Modifier.testTag("clinician_linked_plan_expiry_button")
+                            ) {
+                                val expiryLabel = linkedPlanExpiresAtMillis?.let {
+                                    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it))
+                                } ?: "Required: select plan expiry date"
+                                Text("Plan expires: $expiryLabel")
+                            }
                         }
                     }
 
@@ -1155,6 +1225,7 @@ private fun ClinicianTeamWorkflowTabContent(
                                             linkedWarnings,
                                             linkedApptTitle,
                                             linkedApptTime,
+                                            linkedPlanExpiresAtMillis,
                                             PlanStatus.APPROVED,
                                             patientSteps,
                                             "Clinician verified approval"
@@ -1177,6 +1248,7 @@ private fun ClinicianTeamWorkflowTabContent(
                                             linkedWarnings,
                                             linkedApptTitle,
                                             linkedApptTime,
+                                            linkedPlanExpiresAtMillis,
                                             PlanStatus.REVOKED,
                                             patientSteps,
                                             "Revoked by clinician"

@@ -76,7 +76,7 @@ service cloud.firestore {
     }
 
     function isValidPlanStatus(status) {
-      return status in ['APPROVED', 'SUPERSEDED', 'EXPIRED', 'REVOKED'];
+      return status in ['APPROVED', 'SUPERSEDED', 'EXPIRED', 'REVOKED', 'UNKNOWN'];
     }
 
     function isValidPatientProfile(data, userId) {
@@ -124,6 +124,10 @@ service cloud.firestore {
              (!('aboutPlan' in data) || (data.aboutPlan is string && data.aboutPlan.size() <= 1000)) &&
              (!('warningSigns' in data) || (data.warningSigns is string && data.warningSigns.size() <= 1000)) &&
              (!('planStatus' in data) || isValidPlanStatus(data.planStatus)) &&
+             (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+             (!('clinicianVerified' in data) || data.clinicianVerified != true ||
+               data.planStatus != 'APPROVED' ||
+               ('expiresAt' in data && data.expiresAt is timestamp && data.expiresAt > request.time)) &&
              data.lastUpdatedLabel is string && data.lastUpdatedLabel.size() >= 1 && data.lastUpdatedLabel.size() <= 60 &&
              data.nextAppointmentTitle is string && data.nextAppointmentTitle.size() >= 1 && data.nextAppointmentTitle.size() <= 120 &&
              data.nextAppointmentDateTime is string && data.nextAppointmentDateTime.size() >= 1 && data.nextAppointmentDateTime.size() <= 80 &&
@@ -145,6 +149,9 @@ service cloud.firestore {
              (!('clinicianUid' in data) || (data.clinicianUid is string && data.clinicianUid.size() <= 128)) &&
              data.clinicianVerified is bool &&
              isValidPlanStatus(data.planStatus) &&
+             (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+             (!data.clinicianVerified || data.planStatus != 'APPROVED' ||
+               ('expiresAt' in data && data.expiresAt is timestamp && data.expiresAt > request.time)) &&
              (!('aboutPlan' in data) || (data.aboutPlan is string && data.aboutPlan.size() <= 1000)) &&
              (!('warningSigns' in data) || (data.warningSigns is string && data.warningSigns.size() <= 1000)) &&
              (!('nextAppointmentTitle' in data) || (data.nextAppointmentTitle is string && data.nextAppointmentTitle.size() <= 120)) &&
@@ -579,7 +586,7 @@ service cloud.firestore {
                          ]) &&
                          incoming().keys().hasOnly([
                            'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'sourceLabel',
-                           'aboutPlan', 'warningSigns', 'planStatus',
+                           'aboutPlan', 'warningSigns', 'planStatus', 'expiresAt',
                            'lastUpdatedLabel', 'nextAppointmentTitle', 'nextAppointmentDateTime',
                            'sampleData', 'clinicianVerified', 'verifiedByClinicianUid',
                            'clinicianLicenseNumber', 'approvedAtLabel', 'revokedAtLabel',
@@ -599,7 +606,7 @@ service cloud.firestore {
                          isValidCarePlanMeta(incoming()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly([
                            'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'sourceLabel',
-                           'aboutPlan', 'warningSigns', 'planStatus',
+                           'aboutPlan', 'warningSigns', 'planStatus', 'expiresAt',
                            'lastUpdatedLabel', 'nextAppointmentTitle', 'nextAppointmentDateTime',
                            'sampleData', 'clinicianVerified', 'verifiedByClinicianUid',
                            'clinicianLicenseNumber', 'approvedAtLabel', 'revokedAtLabel', 'updatedAt'
@@ -629,7 +636,7 @@ service cloud.firestore {
                          incoming().keys().hasOnly([
                            'planTitle', 'planVersion', 'clinicianName', 'clinicName', 'clinicianUid',
                            'clinicianVerified', 'planStatus', 'aboutPlan', 'warningSigns',
-                           'nextAppointmentTitle', 'nextAppointmentDateTime', 'stepsJson',
+                           'nextAppointmentTitle', 'nextAppointmentDateTime', 'stepsJson', 'expiresAt',
                            'summaryNote', 'createdAtLabel', 'createdAt', 'updatedAt'
                          ]) &&
                          isValidCarePlanVersion(incoming());

@@ -1,11 +1,8 @@
 package com.example.data.firebase
 
 import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
-import org.json.JSONObject
 
 enum class OperationType(val value: String) {
     CREATE("create"),
@@ -17,8 +14,8 @@ enum class OperationType(val value: String) {
 }
 
 /**
- * Logs structured Firestore diagnostics while scrubbing sensitive PII (emails, tokens, or notes)
- * so patient identities are never exposed in system logs.
+ * Logs only generic operation and error classification. Never log paths, auth identities,
+ * provider information, backend messages or throwable contents.
  */
 fun handleFirestoreError(
     exception: Throwable,
@@ -30,23 +27,8 @@ fun handleFirestoreError(
         ?: causes.firstOrNull { it !is CancellationException }
         ?: exception
 
-    val currentUser = FirebaseAuth.getInstance().currentUser
-    val providerIds = currentUser?.providerData?.map { it.providerId } ?: emptyList()
-
-    val authInfoJson = JSONObject().apply {
-        put("authenticated", currentUser != null)
-        put("uidPrefix", currentUser?.uid?.take(8) ?: "none")
-        put("providerIds", JSONArray(providerIds))
-    }
-
-    val errorInfoJson = JSONObject().apply {
-        put("code", (rootError as? FirebaseFirestoreException)?.code?.name ?: rootError.javaClass.simpleName)
-        put("operationType", operationType.value)
-        put("collection", path?.substringAfterLast("/") ?: "unknown")
-        put("authInfo", authInfoJson)
-    }
-
-    val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
-    return jsonString
+    val safeCode = (rootError as? FirebaseFirestoreException)?.code?.name ?: "OTHER"
+    val safeSummary = "Firestore operation failed (operation=${operationType.value}, code=$safeCode)"
+    Log.e("FirestoreError", safeSummary)
+    return safeSummary
 }

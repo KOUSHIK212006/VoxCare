@@ -58,6 +58,7 @@ debug.keystore.base64
 *.der
 *.gpg
 *.asc
+*.litertlm
 
 # Python virtual environments & caches
 .venv/

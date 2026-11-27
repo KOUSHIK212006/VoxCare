@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -72,6 +73,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.auth.AuthScreen
 import com.example.auth.signOutVoxCare
 import com.example.data.ai.StructuredVoiceNoteDraft
+import com.example.data.ai.LocalModelManager
 import com.example.data.ai.VoxAiRepository
 import com.example.data.config.VoxConfigValidator
 import com.example.data.firebase.VoxRepository
@@ -171,8 +173,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Configure Firebase App Check with launch intent BEFORE Compose UI or ViewModels
-        configureAppCheck(this, intent)
+        // Resolve Firebase before Compose so missing local provisioning becomes an explicit screen.
+        val firebaseAuth = try {
+            configureAppCheck(this, intent)
+            Firebase.auth
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Firebase startup unavailable (${e.javaClass.simpleName})")
+            null
+        }
         enableEdgeToEdge()
 
         setContent {
@@ -190,15 +198,22 @@ class MainActivity : ComponentActivity() {
                 highContrast = rootThemeConfig.highContrast,
                 reduceAnimations = rootThemeConfig.reduceAnimations
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    VoxCareRoot(
-                        onThemeConfigChanged = { config ->
-                            rootThemeConfig = config
-                        }
-                    )
+                if (firebaseAuth == null) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Firebase is not configured for this app build. Add the provisioned app/google-services.json and restart VoxCare.")
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        VoxCareRoot(
+                            auth = firebaseAuth,
+                            onThemeConfigChanged = { config ->
+                                rootThemeConfig = config
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -249,6 +264,10 @@ private fun VoxCareAuthenticatedApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val localModelManager = remember(context.applicationContext) {
+        LocalModelManager(context.applicationContext.filesDir)
+    }
+    LaunchedEffect(localModelManager) { localModelManager.refreshStatus() }
 
     val viewModel: VoxCareViewModel = viewModel(
         key = currentUserId,
@@ -261,7 +280,10 @@ private fun VoxCareAuthenticatedApp(
                 val db = FirebaseFirestore.getInstance(databaseId)
                 VoxCareViewModel(
                     repository = VoxRepository(db),
-                    aiRepository = VoxAiRepository(),
+                    aiRepository = VoxAiRepository(
+                        appFilesDir = app.filesDir,
+                        localModelAccess = localModelManager
+                    ),
                     voiceManager = VoxVoiceManager(app),
                     reminderScheduler = CareReminderScheduler(app),
                     nearbyCareService = NearbyCareService(app),
@@ -275,6 +297,8 @@ private fun VoxCareAuthenticatedApp(
 
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val carePlanMetaState by viewModel.carePlanMetaState.collectAsStateWithLifecycle()
+    val hasValidatedInternet by viewModel.hasValidatedInternet.collectAsStateWithLifecycle()
+    val serverConfirmedClinicalPlan by viewModel.serverConfirmedClinicalPlanState.collectAsStateWithLifecycle()
     val careStepsState by viewModel.careStepsState.collectAsStateWithLifecycle()
     val medicationsState by viewModel.medicationsState.collectAsStateWithLifecycle()
     val carePlanVersionsState by viewModel.carePlanVersionsState.collectAsStateWithLifecycle()
@@ -430,6 +454,9 @@ private fun VoxCareAuthenticatedApp(
                     preferencesState = preferencesState,
                     profile = profile,
                     carePlanMetaState = carePlanMetaState,
+                    hasValidatedInternet = hasValidatedInternet,
+                    serverConfirmedClinicalPlan = serverConfirmedClinicalPlan,
+                    localModelManager = localModelManager,
                     careStepsState = careStepsState,
                     medicationsState = medicationsState,
                     carePlanVersionsState = carePlanVersionsState,
@@ -505,6 +532,9 @@ private fun VoxCareMainScaffold(
     preferencesState: VoxAppPreferences,
     profile: PatientProfile,
     carePlanMetaState: UiState<CarePlanMeta?>,
+    hasValidatedInternet: Boolean,
+    serverConfirmedClinicalPlan: com.example.data.firebase.ServerConfirmedClinicalPlan,
+    localModelManager: LocalModelManager,
     careStepsState: UiState<List<CareStep>>,
     medicationsState: UiState<List<MedicationInstruction>>,
     carePlanVersionsState: UiState<List<CarePlanVersionRecord>>,
@@ -799,6 +829,8 @@ private fun VoxCareMainScaffold(
                             careStepsState = careStepsState,
                             offlineSnapshot = offlineSnapshot,
                             isUsingOfflineCache = isUsingOfflineCache,
+                            hasValidatedInternet = hasValidatedInternet,
+                            isServerConfirmed = serverConfirmedClinicalPlan.isServerConfirmed,
                             voiceEngineState = voiceEngineState,
                             activePlayingStepId = activePlayingStepId,
                             onToggleStepCompleted = { viewModel.toggleStepCompleted(it) },
@@ -994,6 +1026,7 @@ private fun VoxCareMainScaffold(
                             language = language,
                             themeMode = themeMode,
                             preferences = preferencesState,
+                            localModelManager = localModelManager,
                             profile = profile,
                             caregiverLinksState = caregiverLinksState,
                             voiceDiagnostics = viewModel.voiceManager.diagnosticSummary(
@@ -1076,7 +1109,7 @@ private fun VoxCareMainScaffold(
                             currentMeta = currentMeta,
                             currentSteps = currentSteps,
                             onBack = { navController.popBackStack() },
-                            onSaveCarePlan = { title, version, clinician, clinic, about, warnings, apptTitle, apptTime, status, steps ->
+                            onSaveCarePlan = { title, version, clinician, clinic, about, warnings, apptTitle, apptTime, expiresAtMillis, status, steps ->
                                 viewModel.saveClinicianCarePlan(
                                     planTitle = title,
                                     planVersion = version,
@@ -1086,6 +1119,7 @@ private fun VoxCareMainScaffold(
                                     warningSigns = warnings,
                                     nextAppointmentTitle = apptTitle,
                                     nextAppointmentDateTime = apptTime,
+                                    expiresAtMillis = expiresAtMillis,
                                     planStatus = status,
                                     steps = steps,
                                     onSaved = { navController.popBackStack() }
@@ -1106,7 +1140,7 @@ private fun VoxCareMainScaffold(
                             onAcceptClinicianInvite = { code -> viewModel.acceptClinicianInvite(code) },
                             onSelectLinkedPatient = { uid -> viewModel.selectLinkedPatient(uid) },
                             onVerifyDoctorAdviceNote = { noteId -> viewModel.verifyLinkedPatientDoctorAdviceNote(noteId) },
-                            onSaveClinicianApprovedPlanForPatient = { title, ver, about, warn, apptTitle, apptTime, status, steps, summary ->
+                            onSaveClinicianApprovedPlanForPatient = { title, ver, about, warn, apptTitle, apptTime, expiresAtMillis, status, steps, summary ->
                                 viewModel.saveClinicianApprovedPlanForLinkedPatient(
                                     planTitle = title,
                                     planVersion = ver,
@@ -1114,6 +1148,7 @@ private fun VoxCareMainScaffold(
                                     warningSigns = warn,
                                     nextAppointmentTitle = apptTitle,
                                     nextAppointmentDateTime = apptTime,
+                                    expiresAtMillis = expiresAtMillis,
                                     planStatus = status,
                                     steps = steps,
                                     summaryNote = summary
@@ -1221,7 +1256,10 @@ private fun VoxCareMainScaffold(
                             onBack = { navController.popBackStack() },
                             voiceNotesState = voiceNotesState,
                             medicationsState = medicationsState,
-                            carePlanVersionsState = carePlanVersionsState
+                            carePlanVersionsState = carePlanVersionsState,
+                            hasValidatedInternet = hasValidatedInternet,
+                            isUsingOfflineCache = isUsingOfflineCache,
+                            isServerConfirmed = serverConfirmedClinicalPlan.isServerConfirmed
                         )
                     }
                 }

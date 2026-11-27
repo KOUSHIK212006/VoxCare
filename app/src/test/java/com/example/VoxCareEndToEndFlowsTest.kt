@@ -317,7 +317,7 @@ class VoxCareEndToEndFlowsTest {
                     currentMeta = DemoSeedData.sampleCarePlanMeta(),
                     currentSteps = DemoSeedData.sampleCareSteps(),
                     onBack = {},
-                    onSaveCarePlan = { _, _, _, _, _, _, _, _, _, _ -> },
+                    onSaveCarePlan = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     clinicianProfileState = UiState.Success(
                         ClinicianProfile(
                             uid = "clin_1",
@@ -347,7 +347,7 @@ class VoxCareEndToEndFlowsTest {
                     },
                     onAcceptClinicianInvite = { acceptedCode = it },
                     onVerifyDoctorAdviceNote = { verifiedNoteId = it },
-                    onSaveClinicianApprovedPlanForPatient = { _, ver, _, _, _, _, status, _, _ ->
+                    onSaveClinicianApprovedPlanForPatient = { _, ver, _, _, _, _, _, status, _, _ ->
                         publishedVersion = ver
                         publishedStatus = status
                     },

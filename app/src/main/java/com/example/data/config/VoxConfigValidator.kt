@@ -100,10 +100,10 @@ object VoxConfigValidator {
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
             isDebugBuild = BuildConfig.DEBUG,
-            projectId = safeString(context) { context.getString(R.string.project_id) },
-            googleAppId = safeString(context) { context.getString(R.string.google_app_id) },
-            googleApiKey = safeString(context) { context.getString(R.string.google_api_key) },
-            defaultWebClientId = safeString(context) { context.getString(R.string.default_web_client_id) },
+            projectId = googleServiceString(context, "project_id"),
+            googleAppId = googleServiceString(context, "google_app_id"),
+            googleApiKey = googleServiceString(context, "google_api_key"),
+            defaultWebClientId = googleServiceString(context, "default_web_client_id"),
             firestoreDatabaseId = safeString(context) { context.getString(R.string.firestore_database_id) },
             recaptchaSiteKey = safeString(context) { context.getString(R.string.recaptcha_site_key) },
             mapsApiKey = runCatching { BuildConfig.MAPS_API_KEY }.getOrDefault(""),
@@ -344,6 +344,11 @@ object VoxConfigValidator {
                 mapsItem
             )
         )
+    }
+
+    private fun googleServiceString(context: Context, name: String): String {
+        val resourceId = context.resources.getIdentifier(name, "string", context.packageName)
+        return if (resourceId == 0) "" else safeString(context) { context.getString(resourceId) }
     }
 
     private fun evaluateRemoteVoiceItem(

@@ -91,6 +91,8 @@ fun CarePlanScreen(
     careStepsState: UiState<List<CareStep>>,
     offlineSnapshot: OfflineCarePlanSnapshot?,
     isUsingOfflineCache: Boolean,
+    hasValidatedInternet: Boolean = false,
+    isServerConfirmed: Boolean = false,
     voiceEngineState: VoiceEngineState,
     activePlayingStepId: String?,
     onToggleStepCompleted: (CareStep) -> Unit,
@@ -109,13 +111,14 @@ fun CarePlanScreen(
     var showVersionHistoryDialog by remember { mutableStateOf(false) }
 
     val meta = (carePlanMetaState as? UiState.Success)?.data ?: offlineSnapshot?.meta
+    val clinicalPlanEligible = rememberPlanInstructionEligibility(meta, hasValidatedInternet, isUsingOfflineCache, isServerConfirmed)
     val effectiveStepsState = when {
         careStepsState is UiState.Success -> careStepsState
         offlineSnapshot != null && (careStepsState is UiState.Error || isUsingOfflineCache) ->
             UiState.Success(offlineSnapshot.steps)
         else -> careStepsState
     }
-    val medications = (medicationsState as? UiState.Success)?.data.orEmpty()
+    val medications = if (clinicalPlanEligible) (medicationsState as? UiState.Success)?.data.orEmpty() else emptyList()
     val versions = (carePlanVersionsState as? UiState.Success)?.data.orEmpty()
     val verifiedMeds = medications.filter {
         !it.revoked && it.verificationStatusEnum() == MedicationVerificationStatus.CLINICIAN_VERIFIED
@@ -591,7 +594,24 @@ fun CarePlanScreen(
                 }
             }
 
-            when (effectiveStepsState) {
+            if (!clinicalPlanEligible) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = semantic.warningContainer,
+                        border = BorderStroke(1.dp, semantic.warning),
+                        modifier = Modifier.fillMaxWidth().testTag("care_plan_instructions_blocked")
+                    ) {
+                        Text(
+                            text = "Patient-specific plan instructions are unavailable because this plan is missing, unverified, expired, revoked, superseded, sample, or has an unknown status. Contact your clinician for current instructions.",
+                            modifier = Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = semantic.onWarningContainer,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            } else when (effectiveStepsState) {
                 is UiState.Loading -> {
                     item { LoadingStateBox("Loading clinician instructions…") }
                 }

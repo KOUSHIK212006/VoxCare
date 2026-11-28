@@ -253,7 +253,7 @@ private fun ClinicianConsentTeamTabContent(
             .widthIn(max = 720.dp)
             .fillMaxSize()
             .testTag("clinician_consent_team_list"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -549,7 +549,7 @@ private fun PlanSharingTabContent(
             .widthIn(max = 720.dp)
             .fillMaxSize()
             .testTag("plan_sharing_list"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -839,7 +839,7 @@ private fun CaregiverConsentTabContent(
             .widthIn(max = 720.dp)
             .fillMaxSize()
             .testTag("caregiver_access_list"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

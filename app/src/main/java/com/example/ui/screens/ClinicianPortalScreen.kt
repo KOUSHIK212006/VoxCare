@@ -318,7 +318,7 @@ private fun DischargeEntryTabContent(
                 .widthIn(max = 720.dp)
                 .fillMaxSize()
                 .testTag("clinician_portal_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (!isPortalUnlocked) {
@@ -794,7 +794,7 @@ private fun ClinicianTeamWorkflowTabContent(
             .widthIn(max = 720.dp)
             .fillMaxSize()
             .testTag("clinician_team_list"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. Clinician Registration Profile

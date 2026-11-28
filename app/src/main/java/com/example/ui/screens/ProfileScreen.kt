@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,8 +94,8 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
                 .testTag("profile_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(
@@ -162,7 +163,7 @@ fun ProfileScreen(
                                         .size(56.dp)
                                         .clip(CircleShape)
                                         .background(semantic.midnightNavy)
-                                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                                        .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -405,7 +406,7 @@ fun ProfileScreen(
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Hackathon Demo Mode & Reset Sample Data")
+                            Text("Demo Presentation Mode")
                         }
                     }
 
@@ -447,11 +448,25 @@ fun ProfileScreen(
     if (showDemoDialog) {
         AlertDialog(
             onDismissRequest = { showDemoDialog = false },
-            title = { Text("Hackathon Demo Mode (Fictional Data)") },
+            title = { Text("Demo Presentation Mode") },
             text = {
-                Text(
-                    "Loads clearly labeled fictional sample records (care plan v1.0, version history, Kannada observation note, unverified Hindi clinician advice, unverified Paracetamol mention, and reminders) under your authenticated account without altering Firestore security rules."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = semantic.warningContainer
+                    ) {
+                        Text(
+                            text = "Fictional data only",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = semantic.onWarningContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                    Text(
+                        text = "Load a coherent walkthrough with a sample knee-recovery plan, bilingual notes, reminders, and care history. Existing clinical verification safeguards remain active."
+                    )
+                }
             },
             confirmButton = {
                 Button(

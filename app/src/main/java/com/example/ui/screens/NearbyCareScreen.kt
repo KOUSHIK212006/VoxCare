@@ -182,8 +182,8 @@ fun NearbyCareScreen(
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
                     .testTag("nearby_care_list"),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (VoxStringsProvider.get(language).fallbackLocalizationBanner != null) {
                     item {
@@ -501,7 +501,7 @@ private fun NearbyCareCategoryCard(
     val containerColor = if (selected) semantic.softBlueTint.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = containerColor,
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
         modifier = Modifier
@@ -511,7 +511,7 @@ private fun NearbyCareCategoryCard(
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

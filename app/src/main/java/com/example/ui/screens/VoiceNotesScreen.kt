@@ -220,8 +220,8 @@ fun VoiceNotesScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
                 .testTag("voice_notes_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(

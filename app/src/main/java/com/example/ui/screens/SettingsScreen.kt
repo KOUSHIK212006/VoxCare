@@ -239,7 +239,9 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("settings_back_button")
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("settings_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
@@ -258,8 +260,8 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
                     .testTag("settings_list"),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (VoxStringsProvider.get(language).fallbackLocalizationBanner != null) {
                     item {

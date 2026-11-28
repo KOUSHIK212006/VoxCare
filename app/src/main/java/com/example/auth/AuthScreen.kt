@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -88,15 +87,7 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        semantic.softBlueTint,
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -150,8 +141,8 @@ fun AuthScreen(
                 contentDescription = "Home recovery illustration with caregiver and patient",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(214.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .height(190.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
@@ -163,7 +154,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(22.dp))
 
             Text(
-                text = "Guided Home Wound Care, In Your Voice",
+                text = "Recovery support that speaks your language",
                 style = MaterialTheme.typography.headlineMedium,
                 color = semantic.headingColor,
                 textAlign = TextAlign.Center
@@ -172,7 +163,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Follow clinician-approved wound instructions, set gentle care reminders, and ask recovery questions safely in English, ಕನ್ನಡ, or हिन्दी.",
+                text = "Understand your care plan, capture voice notes, and follow recovery reminders in English, Kannada, Hindi, and more.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -203,13 +194,13 @@ fun AuthScreen(
                     )
                     AuthFeatureRow(
                         icon = Icons.Rounded.VerifiedUser,
-                        title = "Clinician-Grounded Safety",
-                        subtitle = "Answers stay strictly aligned with your saved care plan"
+                        title = "Care-Plan Grounded",
+                        subtitle = "Guidance stays connected to saved, approved instructions"
                     )
                     AuthFeatureRow(
                         icon = Icons.Rounded.Lock,
                         title = "Private & Patient-Controlled",
-                        subtitle = "Your recovery journal and consents remain under your account"
+                        subtitle = "Journal entries and sharing preferences remain yours"
                     )
                 }
             }
@@ -229,7 +220,7 @@ fun AuthScreen(
                         .testTag("auth_config_guardrail_banner")
                 ) {
                     Text(
-                        text = "Configuration Notice: Placeholder Firebase / OAuth settings detected. Live Google Sign-In and cloud sync require provisioning a live Firebase project with registered Android SHA-1/SHA-256 certificates.",
+                        text = "Demo sign-in setup is not available on this device. Use the configured account flow to continue.",
                         style = MaterialTheme.typography.bodySmall,
                         color = semantic.onWarningContainer,
                         modifier = Modifier.padding(14.dp)
@@ -308,7 +299,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Includes a ready-to-explore sample recovery plan after sign-in. Not a substitute for urgent medical care.",
+                text = "A clearly labeled fictional recovery plan is available after sign-in. This presentation is not medical guidance.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

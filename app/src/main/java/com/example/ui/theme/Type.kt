@@ -158,14 +158,14 @@ fun voxTypography(
         headlineMedium = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(25f),
+            fontSize = scaledSp(24f),
             lineHeight = lineSp(34f),
             letterSpacing = (-0.2).sp
         ),
         headlineSmall = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(21f),
+            fontSize = scaledSp(20f),
             lineHeight = lineSp(29f)
         ),
         titleLarge = TextStyle(
@@ -177,7 +177,7 @@ fun voxTypography(
         titleMedium = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(18f),
+            fontSize = scaledSp(17f),
             lineHeight = lineSp(26f)
         ),
         titleSmall = TextStyle(

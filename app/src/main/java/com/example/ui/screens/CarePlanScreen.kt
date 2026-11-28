@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -137,19 +139,19 @@ fun CarePlanScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
                 .testTag("care_plan_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Text(
                     text = strings.carePlanTitle,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = semantic.headingColor
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = strings.carePlanDisclaimer,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -284,43 +286,56 @@ fun CarePlanScreen(
 
             // Clinician Mode & Secure Plan Share Quick Actions
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onOpenClinicianPortal,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, semantic.headingColor.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("care_plan_clinician_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.EditNote,
-                            contentDescription = null,
-                            tint = semantic.headingColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.openClinicianMode, color = semantic.headingColor)
-                    }
-                    Button(
-                        onClick = onOpenSharePlan,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("care_plan_share_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.QrCode2,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.sharePlanTitle)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val compact = maxWidth < 360.dp
+                    if (compact) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenClinicianPortal,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("care_plan_clinician_button")
+                            ) {
+                                Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.openClinicianMode)
+                            }
+                            Button(
+                                onClick = onOpenSharePlan,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("care_plan_share_button")
+                            ) {
+                                Icon(Icons.Rounded.QrCode2, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.sharePlanTitle)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenClinicianPortal,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("care_plan_clinician_button")
+                            ) {
+                                Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.openClinicianMode)
+                            }
+                            Button(
+                                onClick = onOpenSharePlan,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("care_plan_share_button")
+                            ) {
+                                Icon(Icons.Rounded.QrCode2, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.sharePlanTitle)
+                            }
+                        }
                     }
                 }
             }
@@ -328,47 +343,34 @@ fun CarePlanScreen(
             if (meta != null) {
                 item {
                     VoxCard(
-                        containerColor = semantic.softBlueTint,
+                        containerColor = MaterialTheme.colorScheme.surface,
                         borderColor = MaterialTheme.colorScheme.outlineVariant
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(
-                                    imageVector = Icons.Rounded.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = meta.planTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = semantic.headingColor
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            StatusBadgePill(
-                                icon = Icons.Rounded.Info,
-                                label = "${strings.planVersionPrefix} ${meta.planVersion}",
-                                containerColor = semantic.midnightNavy,
-                                contentColor = semantic.onMidnightNavy,
-                                modifier = Modifier.testTag("care_plan_version_badge")
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = meta.planTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = semantic.headingColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         StatusBadgePill(
                             icon = if (meta.clinicianVerified) Icons.Rounded.VerifiedUser else Icons.Rounded.Info,
                             label = when {
                                 meta.clinicianVerified -> "Clinician Verified · License ${meta.clinicianLicenseNumber.ifBlank { "Verified" }}"
-                                meta.sampleData -> "Sample Discharge Template"
+                                meta.sampleData -> "Fictional Demo Plan · Not Clinician Verified"
                                 else -> "Patient / Self-Entered Discharge Summary"
                             },
                             containerColor = if (meta.clinicianVerified) semantic.successContainer else MaterialTheme.colorScheme.surface,
-                            contentColor = if (meta.clinicianVerified) semantic.onSuccessContainer else semantic.headingColor,
+                            contentColor = if (meta.clinicianVerified) semantic.onSuccessContainer else semantic.warning,
                             modifier = Modifier.testTag("care_plan_origin_badge")
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        StatusBadgePill(
+                            icon = Icons.Rounded.Info,
+                            label = "${strings.planVersionPrefix} ${meta.planVersion}",
+                            containerColor = semantic.softBlueTint,
+                            contentColor = semantic.headingColor,
+                            modifier = Modifier.testTag("care_plan_version_badge")
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -597,18 +599,37 @@ fun CarePlanScreen(
             if (!clinicalPlanEligible) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = semantic.warningContainer,
                         border = BorderStroke(1.dp, semantic.warning),
                         modifier = Modifier.fillMaxWidth().testTag("care_plan_instructions_blocked")
                     ) {
-                        Text(
-                            text = "Patient-specific plan instructions are unavailable because this plan is missing, unverified, expired, revoked, superseded, sample, or has an unknown status. Contact your clinician for current instructions.",
-                            modifier = Modifier.padding(14.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = semantic.onWarningContainer,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                Icons.Rounded.WarningAmber,
+                                contentDescription = "Caution",
+                                tint = semantic.warning,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Care instructions unavailable",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = semantic.onWarningContainer,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "This plan is missing, unverified, expired, revoked, superseded, fictional, or has an unknown status. Contact your clinician for current instructions.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = semantic.onWarningContainer
+                                )
+                            }
+                        }
                     }
                 }
             } else when (effectiveStepsState) {

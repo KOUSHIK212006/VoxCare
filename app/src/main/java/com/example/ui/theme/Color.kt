@@ -2,37 +2,32 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Official VoxCare Brand Identity: ORANGE x MIDNIGHT NAVY
-// 1. Primary Accent (10-15%): Vibrant Orange
-val VoxOrange = Color(0xFFFF7900)
-val VoxOrangeDeep = Color(0xFFE06800)
-val VoxOrangePressed = Color(0xFFCC5E00)
-val VoxOrangeContainer = Color(0xFFFFE7D1)
-val OnVoxOrangeContainer = Color(0xFF5C2800)
-val VoxOrangeTint = Color(0xFFFFF4EA)
-val VoxOrangeOnNavy = Color(0xFFFFB266)
+// Charcoal + Orange + Warm White brand system
+val VoxOrange = Color(0xFFD97716)
+val VoxOrangeDeep = Color(0xFFB85D0A)
+val VoxOrangePressed = Color(0xFF9E4E08)
+val VoxOrangeContainer = Color(0xFFFCE8D2)
+val OnVoxOrangeContainer = Color(0xFF4A2607)
+val VoxOrangeTint = Color(0xFFFBF1E5)
+val VoxOrangeOnNavy = Color(0xFFF28C28)
 
-// 2. Primary Structural Brand Colour (15-20%): Midnight Navy
-val MidnightNavy = Color(0xFF172B4D)
-val MidnightNavySoft = Color(0xFF233D6B)
-val MidnightNavyDeep = Color(0xFF0E1B33)
-val MidnightNavyCard = Color(0xFF1A2E52)
-val MidnightNavyElevated = Color(0xFF223962)
+val MidnightNavy = Color(0xFF202326)
+val MidnightNavySoft = Color(0xFF343A40)
+val MidnightNavyDeep = Color(0xFF111315)
+val MidnightNavyCard = Color(0xFF1B1F22)
+val MidnightNavyElevated = Color(0xFF24292D)
 
-// 3. Soft Supporting Highlight: Soft Blue
-val SoftBlue = Color(0xFFDCE6F2)
-val SoftBlueTint = Color(0xFFEAF1FA)
-val SoftBlueBorder = Color(0xFFC2D4EA)
+val SoftBlue = Color(0xFFF0EFEC)
+val SoftBlueTint = Color(0xFFF7F6F3)
+val SoftBlueBorder = Color(0xFFE1E2E0)
 
-// 4. Clean Neutral Surfaces (65-70%): Cool Off-white & Pure White
-val CoolOffWhite = Color(0xFFF7F9FC)
+val CoolOffWhite = Color(0xFFF7F6F3)
 val PureWhite = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEEF3F9)
-val LightOutline = Color(0xFFDCE4EF)
+val LightSurfaceVariant = Color(0xFFF0EFEC)
+val LightOutline = Color(0xFFE1E2E0)
 
-// 5. Typography Neutrals
-val DeepCharcoal = Color(0xFF172033)
-val MutedGrey = Color(0xFF667085)
+val DeepCharcoal = Color(0xFF202326)
+val MutedGrey = Color(0xFF626A70)
 
 // 6. Semantic Healthcare Status Colours
 val SemanticSuccess = Color(0xFF22A06B)
@@ -48,10 +43,10 @@ val SemanticEmergencyContainer = Color(0xFFFDECEC)
 val OnSemanticEmergencyContainer = Color(0xFF6B1414)
 
 // Dark Mode Tokens (Midnight Navy foundation with crisp legibility)
-val DarkTextPrimary = Color(0xFFF8FAFC)
-val DarkTextSecondary = Color(0xFFA9BCD8)
-val DarkOutline = Color(0xFF2F4975)
-val DarkSoftBlueContainer = Color(0xFF1F365E)
+val DarkTextPrimary = Color(0xFFF4F1EB)
+val DarkTextSecondary = Color(0xFFA9AFB5)
+val DarkOutline = Color(0xFF343A40)
+val DarkSoftBlueContainer = Color(0xFF24292D)
 val DarkOrangeContainer = Color(0xFF4D2705)
 val DarkOnOrangeContainer = Color(0xFFFFD8B5)
 val DarkOrangeTint = Color(0xFF33200D)

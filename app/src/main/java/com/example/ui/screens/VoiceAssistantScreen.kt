@@ -39,12 +39,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
@@ -218,7 +221,7 @@ fun VoiceAssistantScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -338,7 +341,7 @@ fun VoiceAssistantScreen(
                 // Voice Interaction Hub Card
                 item(key = "voice_hub_card") {
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth()
@@ -442,6 +445,37 @@ fun VoiceAssistantScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = semantic.headingColor,
                                 textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusBadgePill(
+                                icon = when (voiceEngineState) {
+                                    VoiceEngineState.LISTENING -> Icons.Rounded.GraphicEq
+                                    VoiceEngineState.PAUSED -> Icons.Rounded.Pause
+                                    VoiceEngineState.PROCESSING -> Icons.Rounded.AutoAwesome
+                                    VoiceEngineState.SPEAKING -> Icons.Rounded.RecordVoiceOver
+                                    VoiceEngineState.IDLE -> Icons.Rounded.Mic
+                                },
+                                label = when (voiceEngineState) {
+                                    VoiceEngineState.LISTENING -> "Listening"
+                                    VoiceEngineState.PAUSED -> "Paused"
+                                    VoiceEngineState.PROCESSING -> "Processing"
+                                    VoiceEngineState.SPEAKING -> "Speaking"
+                                    VoiceEngineState.IDLE -> "Ready"
+                                },
+                                containerColor = when (voiceEngineState) {
+                                    VoiceEngineState.LISTENING -> semantic.emergencyContainer
+                                    VoiceEngineState.PAUSED -> semantic.warningContainer
+                                    VoiceEngineState.PROCESSING -> semantic.softBlueTint
+                                    VoiceEngineState.SPEAKING -> MaterialTheme.colorScheme.primaryContainer
+                                    VoiceEngineState.IDLE -> semantic.softBlueTint
+                                },
+                                contentColor = when (voiceEngineState) {
+                                    VoiceEngineState.LISTENING -> semantic.onEmergencyContainer
+                                    VoiceEngineState.PAUSED -> semantic.onWarningContainer
+                                    VoiceEngineState.PROCESSING -> semantic.headingColor
+                                    VoiceEngineState.SPEAKING -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    VoiceEngineState.IDLE -> semantic.headingColor
+                                }
                             )
 
                             if (detectedLanguageInfo != null && voiceEngineState != VoiceEngineState.LISTENING) {

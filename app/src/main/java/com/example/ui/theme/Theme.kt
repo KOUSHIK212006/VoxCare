@@ -82,7 +82,7 @@ private val VoxLightColorScheme = lightColorScheme(
     onPrimary = PureWhite,
     primaryContainer = VoxOrangeContainer,
     onPrimaryContainer = OnVoxOrangeContainer,
-    secondary = MidnightNavy,
+    secondary = DeepCharcoal,
     onSecondary = PureWhite,
     secondaryContainer = SoftBlue,
     onSecondaryContainer = MidnightNavy,
@@ -132,13 +132,13 @@ private val VoxHighContrastLightColorScheme = lightColorScheme(
 )
 
 private val VoxDarkColorScheme = darkColorScheme(
-    primary = VoxOrange,
-    onPrimary = PureWhite,
-    primaryContainer = DarkOrangeContainer,
-    onPrimaryContainer = DarkOnOrangeContainer,
-    secondary = SoftBlue,
+    primary = Color(0xFFF28C28),
+    onPrimary = Color(0xFF111315),
+    primaryContainer = Color(0xFF5A3515),
+    onPrimaryContainer = Color(0xFFFCE8D2),
+    secondary = Color(0xFFF4F1EB),
     onSecondary = MidnightNavyDeep,
-    secondaryContainer = DarkSoftBlueContainer,
+    secondaryContainer = MidnightNavyElevated,
     onSecondaryContainer = DarkTextPrimary,
     tertiary = DarkSuccess,
     onTertiary = MidnightNavyDeep,
@@ -240,9 +240,9 @@ private val HighContrastDarkSemanticColors = DarkSemanticColors.copy(
 
 val VoxShapes = Shapes(
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(18.dp)
 )
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

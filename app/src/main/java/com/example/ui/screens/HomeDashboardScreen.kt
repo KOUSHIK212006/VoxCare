@@ -108,7 +108,7 @@ fun HomeDashboardScreen(
         in 12..16 -> strings.goodAfternoon
         else -> strings.goodEvening
     }
-    val patientName = profile?.patientName?.ifBlank { "Friend" } ?: "Friend"
+    val patientName = profile?.patientName?.ifBlank { "Patient" } ?: "Patient"
     val initials = patientName.trim()
         .split(Regex("\\s+"))
         .take(2)
@@ -130,8 +130,8 @@ fun HomeDashboardScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
                 .testTag("home_dashboard_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. Compact Greeting & Profile Header + Quick Settings & Urgent Help
             item {
@@ -141,10 +141,10 @@ fun HomeDashboardScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(semantic.midnightNavy)
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -384,17 +384,17 @@ fun HomeDashboardScreen(
             // 2. Prominent Voice Assistant Interaction Card
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 2.dp,
+                    shadowElevation = 0.dp,
                     onClick = onOpenVoiceAssistant,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_voice_assistant_card")
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -402,7 +402,7 @@ fun HomeDashboardScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(64.dp)
+                                    .size(56.dp)
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.22f)),
                                 contentAlignment = Alignment.Center
@@ -411,7 +411,7 @@ fun HomeDashboardScreen(
                                     imageVector = Icons.Rounded.Mic,
                                     contentDescription = strings.tapToAskVoice,
                                     tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(30.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(14.dp))
@@ -623,15 +623,15 @@ private fun HomeShortcutTile(
     val semantic = LocalVoxSemanticColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier
-            .heightIn(min = 74.dp)
+            .heightIn(min = 68.dp)
             .minimumInteractiveComponentSize()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

@@ -28,10 +28,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Call
@@ -112,14 +115,14 @@ fun VoxCard(
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             ),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(14.dp),
         color = containerColor,
-        tonalElevation = 1.dp,
-        shadowElevation = 0.5.dp,
-        border = BorderStroke(1.dp, borderColor)
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.72f))
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             content = content
         )
     }
@@ -177,7 +180,7 @@ fun SampleDataNoticeChip(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Info,
-                contentDescription = "Sample data indicator",
+                contentDescription = "Fictional demonstration data",
                 tint = semantic.headingColor,
                 modifier = Modifier.size(18.dp)
             )
@@ -281,11 +284,12 @@ fun LanguageSelectorRow(
                     onClick = { onSelectLanguage(lang) },
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 64.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("language_option_${lang.code}"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = if (selected) {
-                        semantic.midnightNavy
+                        MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.surfaceVariant
                     },
@@ -299,7 +303,9 @@ fun LanguageSelectorRow(
                     )
                 ) {
                     Column(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                        modifier = Modifier
+                            .heightIn(min = 64.dp)
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -311,23 +317,22 @@ fun LanguageSelectorRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = if (selected) {
-                                semantic.onMidnightNavy
+                                MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             }
                         )
-                        if (lang != VoxLanguage.ENGLISH) {
-                            Text(
-                                text = lang.englishLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                color = if (selected) {
-                                    semantic.onMidnightNavy.copy(alpha = 0.85f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
+                        Text(
+                            text = lang.englishLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                 }
             }
@@ -761,7 +766,7 @@ fun EscalationAlertCard(
     val semantic = LocalVoxSemanticColors.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         color = semantic.emergencyContainer,
         border = BorderStroke(1.5.dp, semantic.emergency)
     ) {
@@ -907,6 +912,78 @@ fun EmptyStateCard(
                     modifier = Modifier.size(28.dp)
                 )
             }
+
+            @Composable
+            fun VoxSectionHeader(
+                title: String,
+                subtitle: String? = null,
+                modifier: Modifier = Modifier,
+                trailing: (@Composable () -> Unit)? = null
+            ) {
+                val semantic = LocalVoxSemanticColors.current
+                Row(
+                    modifier = modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = semantic.headingColor,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (trailing != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        trailing()
+                    }
+                }
+            }
+
+            @Composable
+            fun VoxPrimaryAction(
+                text: String,
+                onClick: () -> Unit,
+                modifier: Modifier = Modifier,
+                enabled: Boolean = true
+            ) {
+                Button(
+                    onClick = onClick,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = modifier
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(text)
+                }
+            }
+
+            @Composable
+            fun VoxSecondaryAction(
+                text: String,
+                onClick: () -> Unit,
+                modifier: Modifier = Modifier,
+                enabled: Boolean = true
+            ) {
+                OutlinedButton(
+                    onClick = onClick,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = modifier
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(text)
+                }
+            }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = title,
@@ -958,7 +1035,8 @@ fun EmergencyHelpSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 12.dp)
-                .padding(bottom = 28.dp),
+                .padding(bottom = 28.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             StatusBadgePill(

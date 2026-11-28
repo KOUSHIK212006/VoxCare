@@ -164,8 +164,8 @@ fun CareJournalScreen(
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
                     .testTag("journal_list"),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     SampleDataNoticeChip(label = strings.journalNoDiagnosisNote)

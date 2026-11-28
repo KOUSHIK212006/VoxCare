@@ -130,7 +130,7 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -175,16 +175,16 @@ fun OnboardingScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(156.dp)
-                                .clip(RoundedCornerShape(24.dp)),
+                                .clip(RoundedCornerShape(18.dp)),
                             contentScale = ContentScale.Crop
                         )
                         Text(
-                            text = "Welcome to VoxCare",
+                            text = "Your recovery, in your language",
                             style = MaterialTheme.typography.headlineMedium,
                             color = semantic.headingColor
                         )
                         Text(
-                            text = "Choose your preferred language for spoken questions, Notes, and recovery guidance:",
+                            text = "Choose the language you want to use for voice questions, notes, and care instructions.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -196,7 +196,7 @@ fun OnboardingScreen(
                         LocalizationFallbackBanner(language = selectedLanguage)
                         VoxCard(containerColor = semantic.softBlueTint) {
                             Text(
-                                text = "Includes an optional sample demo care plan so you can test voice Q&A, audio steps, Patient & Doctor Notes, and reminders before adding your own clinician instructions.",
+                                text = "Explore a clearly labeled fictional recovery plan, including voice assistance, care steps, notes, and reminders.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = semantic.onSoftBlue
                             )

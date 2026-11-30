@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoxCare — Care That Speaks Your Language</title>
+  <meta name="description" content="A multilingual, voice-first home wound-care companion prototype.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#home" aria-label="VoxCare home">
+      <span class="brand-mark">V</span>
+      <span>VOXCARE</span>
+    </a>
+    <nav aria-label="Primary navigation">
+      <button class="nav-item active" data-section="home">⌂ <span>Home</span></button>
+      <button class="nav-item" data-section="voice">◉ <span>Voice Assistant</span></button>
+      <button class="nav-item" data-section="plan">□ <span>Care Plan</span></button>
+      <button class="nav-item" data-section="recovery">↗ <span>Recovery</span></button>
+      <button class="nav-item" data-section="support">♙ <span>Support</span></button>
+    </nav>
+    <div class="demo-tag"><span></span> Fictional demo data</div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow" id="section-kicker">Today · Demo dashboard</p>
+        <h1 id="page-title">Welcome back</h1>
+      </div>
+      <label class="language-control">
+        <span>Language</span>
+        <select id="language">
+          <option value="English">English</option>
+          <option value="Hindi">हिन्दी</option>
+          <option value="Kannada">ಕನ್ನಡ</option>
+        </select>
+      </label>
+    </header>
+
+    <section id="home" class="view active">
+      <article class="hero-card">
+        <div>
+          <p class="hero-label">HOME WOUND CARE</p>
+          <h2>Care that speaks<br><em>your language.</em></h2>
+          <p class="hero-copy">A simple companion for clinician-approved recovery plans, multilingual voice guidance and peace of mind at home.</p>
+          <button class="primary" data-go="voice">Start voice assistance <span>→</span></button>
+        </div>
+        <div class="hero-orbit" aria-hidden="true">
+          <div class="orbit ring-one"></div>
+          <div class="orbit ring-two"></div>
+          <div class="pulse">V</div>
+        </div>
+      </article>
+
+      <div class="grid three">
+        <button class="card action-card" data-go="plan">
+          <span class="card-icon">✓</span>
+          <span class="card-kicker">TODAY'S PLAN</span>
+          <strong>3 care steps</strong>
+          <small>Next: wound check at 6:30 PM</small>
+          <span class="arrow">→</span>
+        </button>
+        <button class="card action-card" data-go="recovery">
+          <span class="card-icon">↗</span>
+          <span class="card-kicker">RECOVERY</span>
+          <strong>Day 8 of 21</strong>
+          <small>Fictional progress · 38% complete</small>
+          <span class="progress"><span></span></span>
+        </button>
+        <button class="card action-card" data-go="support">
+          <span class="card-icon">+</span>
+          <span class="card-kicker">SUPPORT</span>
+          <strong>Clinician care</strong>
+          <small>View caregiver and clinic options</small>
+          <span class="arrow">→</span>
+        </button>
+      </div>
+
+      <article class="safety-banner">
+        <span class="safety-icon">!</span>
+        <div>
+          <strong>Safety notice</strong>
+          <p>This demo uses fictional data. VoxCare does not diagnose wounds or replace urgent medical care.</p>
+        </div>
+      </article>
+    </section>
+
+    <section id="voice" class="view">
+      <div class="grid two">
+        <article class="panel voice-panel">
+          <p class="card-kicker">DEMO VOICE ASSISTANT</p>
+          <div class="voice-orb" id="voice-orb"><span>●</span></div>
+          <h2>Ask about your care plan</h2>
+          <p id="voice-status">Choose a sample question or start the demo.</p>
+          <div class="question-list">
+            <button data-question="How should I clean the dressing?">How should I clean the dressing?</button>
+            <button data-question="When can I take my next dose?">When can I take my next dose?</button>
+            <button data-question="What warning signs need urgent help?">What warning signs need urgent help?</button>
+          </div>
+          <button class="primary" id="listen-button">Start listening demo</button>
+        </article>
+        <article class="panel transcript-panel">
+          <p class="card-kicker">ASSISTANT RESPONSE</p>
+          <div id="assistant-response" class="response-copy">
+            <span class="placeholder">Your fictional demo response will appear here.</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="plan" class="view">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="card-kicker">FICTIONAL CARE PLAN</p><h2>Today's wound-care steps</h2></div>
+          <span class="status-chip">Clinician reviewed</span>
+        </div>
+        <div class="timeline">
+          <button class="timeline-step done"><span>✓</span><div><strong>Morning dressing check</strong><small>Completed · Fictional sample</small></div></button>
+          <button class="timeline-step current"><span>2</span><div><strong>Clean and replace dressing</strong><small>At 6:30 PM · Follow your real clinician plan</small></div></button>
+          <button class="timeline-step"><span>3</span><div><strong>Complete evening journal</strong><small>Photos remain on your device in the Android app</small></div></button>
+        </div>
+      </article>
+    </section>
+
+    <section id="recovery" class="view">
+      <article class="panel">
+        <p class="card-kicker">SAMPLE RECOVERY TRACKING</p>
+        <h2>8-day overview</h2>
+        <div class="recovery-bars" aria-label="Fictional recovery scores">
+          <div><span style="height:42%"></span><small>Day 1</small></div>
+          <div><span style="height:48%"></span><small>Day 2</small></div>
+          <div><span style="height:55%"></span><small>Day 4</small></div>
+          <div><span style="height:68%"></span><small>Day 6</small></div>
+          <div class="current"><span style="height:76%"></span><small>Day 8</small></div>
+        </div>
+      </article>
+    </section>
+
+    <section id="support" class="view">
+      <div class="grid two">
+        <article class="panel">
+          <p class="card-kicker">CLINICIAN SUPPORT</p>
+          <h2>Bring care into one place</h2>
+          <p>Review how a clinician or caregiver could access a scope-limited, consent-first care plan.</p>
+          <button class="primary" id="support-demo">View demo connection</button>
+          <p id="support-feedback" class="feedback" aria-live="polite"></p>
+        </article>
+        <article class="panel safety-panel">
+          <p class="card-kicker">MEDICAL SAFETY</p>
+          <h2>When to seek urgent care</h2>
+          <p>In a real emergency, this prototype is not a diagnostic or alert system. Follow local emergency guidance and contact your clinician or emergency services for severe symptoms.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

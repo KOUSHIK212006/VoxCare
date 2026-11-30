@@ -75,7 +75,7 @@ Variables in `backend/.env.example`:
 - `GOOGLE_APPLICATION_CREDENTIALS=/secrets/firebase-adminsdk.json` *(Path to Firebase Admin SDK JSON outside Git; on Cloud Run, prefer Workload Identity / ADC)*
 - `REQUIRE_APP_CHECK=true` *(Enforce `X-Firebase-AppCheck` header in production)*
 - `INFERENCE_TIMEOUT_SECONDS=25.0`
-- `PORT=8080`, `WORKERS=1`
+- `PORT=8000`, `WORKERS=1`
 - Optional model refs: `INDIC_TRANSCRIBE_MODEL_REF`, `MAYA2_MODEL_REF`
 
 ---

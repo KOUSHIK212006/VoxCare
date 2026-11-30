@@ -237,6 +237,8 @@ class VoiceBackendController:
 
 try:
     from fastapi import FastAPI, File, Form, Header, HTTPException, Response, UploadFile
+    from fastapi.responses import HTMLResponse
+    from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel, Field
 except ImportError:  # pragma: no cover - optional ASGI test/serving dependency
     FastAPI = None  # type: ignore[assignment]
@@ -263,6 +265,16 @@ def create_app(controller: Optional[VoiceBackendController] = None) -> Any:
 
     svc = controller or VoiceBackendController()
     app = FastAPI(title="VoxCare Multilingual Voice Backend", version="1.0.0")
+
+    frontend_dir = os.path.join(os.path.dirname(__file__), "frontend")
+    if os.path.isdir(frontend_dir):
+        app.mount("/static", StaticFiles(directory=frontend_dir), name="voxcare-static")
+
+        @app.get("/", response_class=HTMLResponse)
+        async def browser_app() -> HTMLResponse:
+            index_path = os.path.join(frontend_dir, "index.html")
+            with open(index_path, "r", encoding="utf-8") as index_file:
+                return HTMLResponse(content=index_file.read())
 
     @app.get("/health")
     @app.get("/voice/health")

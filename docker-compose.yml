@@ -1,6 +1,8 @@
 services:
   # Native Android Emulator with noVNC browser interface
   android-emulator:
+    profiles:
+      - android-emulator
     build:
       context: .
       dockerfile: Dockerfile
@@ -26,13 +28,17 @@ services:
       dockerfile: Dockerfile
     container_name: voxcare-backend
     ports:
-      - "${HOST_PORT:-8080}:${PORT:-8080}"
+      - "${HOST_PORT:-8000}:${PORT:-8000}"
     environment:
-      PORT: "${PORT:-8080}"
+      PORT: "${PORT:-8000}"
       WORKERS: "${WORKERS:-1}"
       INFERENCE_TIMEOUT_SECONDS: "${INFERENCE_TIMEOUT_SECONDS:-25}"
-      REQUIRE_APP_CHECK: "true"
-      FIREBASE_PROJECT_ID: "${FIREBASE_PROJECT_ID:-}"
-      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:6080,http://localhost:5173}"
+      REQUIRE_APP_CHECK: "${REQUIRE_APP_CHECK:-false}"
       HF_TOKEN: "${HF_TOKEN:-}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped

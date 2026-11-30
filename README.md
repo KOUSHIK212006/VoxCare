@@ -178,22 +178,37 @@ git clone <your-github-repo-url>
 cd <repo-folder>
 ```
 
-Copy environment templates only if overriding defaults locally (never commit `.env` or `backend/.env`):
+No `.env` file is required for the Docker browser demo. Copy an environment template only if overriding defaults locally; never commit `.env` or `backend/.env`:
 ```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
+cp .env.example .env  # optional
 ```
 - `MAPS_API_KEY` in `.env.example` defaults to `YOUR_GOOGLE_MAPS_API_KEY` via the Secrets Gradle Plugin (`app/build.gradle.kts`). Nearby Care works without it via external Google Maps intents.
 - **Do not add `GEMINI_API_KEY`:** Android invokes Gemini through Firebase AI Logic + App Check.
+
+### Browser Demo and Optional Voice Backend
+
+Docker Desktop and Docker Compose are required for the judge-facing browser build:
+
+```bash
+docker compose up --build
+```
+
+Open:
+
+```text
+http://localhost:8000
+```
+
+The browser application is a clearly identified fictional demo and does not require Firebase, Hugging Face, Maps, or other API credentials. Container port `8000` is published as host port `8000`. A separate `./backend/requirements-ml.txt` file documents optional real speech-model dependencies; it is not installed by the default lightweight Docker image.
 
 ### 2. Build the Android Application
 > Note: `gradle.properties` sets `googleServices.missing.passthrough=true` and `app/build.gradle.kts` sets `MissingGoogleServicesStrategy.WARN`, so debug compilation and all local unit tests succeed even before adding `app/google-services.json`.
 
 ```bash
 # Build debug APK (uses local debug.keystore)
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
-*(In this repository container, use `gradle`, not `./gradlew`, as no `gradlew` script is checked in.)*
+On Windows PowerShell, run `.\gradlew.bat :app:assembleDebug`.
 
 ### 3. Release Signing (Local / CI Only)
 `app/build.gradle.kts` reads `KEYSTORE_PATH` (default `${rootDir}/my-upload-key.jks`), `STORE_PASSWORD`, and `KEY_PASSWORD` for key alias `upload`. Keep keystores outside the repository:
@@ -238,7 +253,7 @@ chmod +x backend/setup_test_env.sh
 
 # Run local FastAPI server (requires fastapi + uvicorn; GPU + HF_TOKEN required for inference)
 cd backend
-uvicorn main:app --host 0.0.0.0 --port 8080
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 - Without `HF_TOKEN` or GPU model weights (`torch`, `torchaudio`, `transformers`, `soundfile`), `/v1/asr/transcribe` and `/v1/tts/synthesize` fail closed with `HTTP 503` and Android falls back to on-device speech.
 - See [`backend/README.md`](backend/README.md) for Cloud Run L4 GPU deployment instructions.

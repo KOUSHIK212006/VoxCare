@@ -1,6 +1,6 @@
-# VoxCare Containerized Android Emulator & Backend Setup
+# VoxCare Backend and Optional Android Emulator
 
-This Docker setup runs the **native Kotlin Android application** inside a containerized Android Emulator accessible directly in your web browser via **noVNC**, alongside the optional FastAPI multilingual voice backend.
+The default Docker Compose stack runs the optional FastAPI multilingual voice backend. The native Kotlin Android application remains a separate APK; a containerized Android emulator is available only through an explicit Compose profile.
 
 ---
 
@@ -35,7 +35,7 @@ This Docker setup runs the **native Kotlin Android application** inside a contai
 |                                                                        |
 |  +------------------------------------------------------------------+  |
 |  |                 Container: voxcare-backend                       |  |
-|  |   FastAPI Microservice (port 8080)                               |  |
+|  |   FastAPI Microservice (container port 8000)                    |  |
 |  |   Endpoints: /health, /health/ready, /v1/capabilities, /docs     |  |
 |  +------------------------------------------------------------------+  |
 +------------------------------------------------------------------------+
@@ -45,45 +45,59 @@ This Docker setup runs the **native Kotlin Android application** inside a contai
 
 ## 2. What the Docker Container Launches
 
-When started with `docker compose up`, the setup launches two dedicated services:
+By default, `docker compose up --build` starts the FastAPI backend only. The Android emulator is opt-in:
 
-1. **`voxcare-android-emulator` (Native Android runtime with noVNC browser interface):**
+```bash
+docker compose --profile android-emulator up --build
+```
+
+The backend service:
+
+1. **`voxcare-backend` (optional speech intelligence microservice):**
+   - Listens on container port 8000 (`/health`, `/health/ready`, `/v1/capabilities`, `/docs`), published on host port 8000 by default.
+   - Verifies Firebase ID tokens on protected endpoints; App Check enforcement is optional and disabled by default for local demo use.
+   - Firebase Authentication and Firestore remain cloud services and are not containerized.
+
+The optional `android-emulator` profile:
+
+2. **`android-emulator` (native Android runtime with noVNC browser interface):**
    - **Xvfb & Window Manager:** Starts a virtual X11 framebuffer display (`:0`, 1080x1920 resolution, 24-bit depth) managed by Fluxbox.
    - **VNC & noVNC Web Server:** Starts `x11vnc` on port 5900 bridged to `websockify` on port 6080, providing a zero-install HTML5 remote display in any web browser.
    - **Android Virtual Device (AVD):** Boots an Android 11 (API 30, x86_64) virtual device with software rendering (`swiftshader_indirect`) and optional KVM hardware acceleration (`/dev/kvm`).
    - **Automatic APK Installation & Launch:** Once `sys.boot_completed=1` is reported by `adb`, the startup daemon automatically runs `/docker/install-apk.sh` to install `VoxCare-v1.0-release.apk` (mounted from `./release/`) and launches the native `com.example.MainActivity`.
 
-2. **`voxcare-backend` (Optional Speech Intelligence Microservice):**
-   - Serves FastAPI endpoints on port 8080 (`/health`, `/health/ready`, `/v1/capabilities`, `/docs`).
-   - Verifies Firebase ID tokens and App Check headers.
-
 ---
 
 ## 3. Quickstart Guide
 
-### Step 1: Place or Build the Native APK
-Compile the native Android app using Gradle:
-```bash
-# Generate the signed release APK
-./gradlew :app:assembleRelease
-```
-Copy the generated APK to the `./release` directory:
-```bash
-mkdir -p release
-cp app/build/outputs/apk/release/app-release.apk release/VoxCare-v1.0-release.apk
-```
+### Step 1: Configure and start the backend
 
-### Step 2: Start the Containers
+Copy `.env.example` to `.env` only if you need to override defaults; preserve any existing `.env`. The backend health endpoint does not require credentials:
+
 ```bash
 docker compose up --build
 ```
 
-### Step 3: Access in Web Browser
-Open your browser and navigate to:
+PowerShell equivalent, without overwriting an existing file:
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up --build
+```
+
+The backend listens on container port `8000`, bound to `0.0.0.0`, and is published as host port `8000` by default (`8000:8000`). It is available at `http://localhost:8000`; API docs are at `http://localhost:8000/docs`. `HOST_PORT` changes the host port and `PORT` changes the container port. `REQUIRE_APP_CHECK` defaults to `false` for local demo use; set it to `true` in production. `HF_TOKEN` is optional and is needed for hosted ASR/TTS model use; without model credentials/configuration, `/health/ready` reports `degraded_unconfigured`, while `/health` reports service liveness. Protected API calls require valid Firebase ID-token credentials and, when App Check is enabled, an App Check token.
+
+### Step 2: Optional Android emulator
+
+Build the Android APK separately, place it in `./release/` as `VoxCare-v1.0-release.apk` (or `app-release.apk`), then start the emulator profile:
+```bash
+docker compose --profile android-emulator up --build
+```
+
+Access the emulator in a browser:
 ```
 http://localhost:6080/vnc.html?autoconnect=true
 ```
-You will see the Android Emulator boot up, load the home screen, and automatically launch the native VoxCare application interface.
+The Android Emulator boots and installs the mounted APK when available.
 
 ---
 
@@ -91,10 +105,10 @@ You will see the Android Emulator boot up, load the home screen, and automatical
 
 | Service | Port | Protocol | Description |
 |---|---|---|---|
-| `android-emulator` | **6080** | HTTP | noVNC Browser Interface (`http://localhost:6080`) |
-| `android-emulator` | **5555** | TCP | Android Debug Bridge (ADB) |
-| `android-emulator` | **5900** | TCP | Raw VNC Display |
-| `voxcare-backend` | **8080** | HTTP | FastAPI Voice Backend (`http://localhost:8080/docs`) |
+| `voxcare-backend` | **8000 -> 8000** | HTTP | Host-to-container mapping; VoxCare UI and FastAPI backend |
+| `android-emulator` (opt-in profile) | **6080** | HTTP | noVNC browser interface |
+| `android-emulator` (opt-in profile) | **5555** | TCP | Android Debug Bridge (ADB) |
+| `android-emulator` (opt-in profile) | **5900** | TCP | Raw VNC display |
 
 ---
 

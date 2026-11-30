@@ -1,0 +1,38 @@
+services:
+  # Native Android Emulator with noVNC browser interface
+  android-emulator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voxcare-android-emulator
+    ports:
+      - "${NOVNC_PORT:-6080}:6080"   # noVNC Web UI: http://localhost:6080/vnc.html?autoconnect=true
+      - "${ADB_PORT:-5555}:5555"     # ADB Server
+      - "5900:5900"                  # Raw VNC display
+    environment:
+      NOVNC_PORT: "6080"
+      EMULATOR_NAME: "voxcare_avd"
+      PACKAGE_NAME: "com.aistudio.applet.akqjns"
+      LAUNCH_ACTIVITY: "com.example.MainActivity"
+      APK_PATH: "/apks/VoxCare-v1.0-release.apk"
+    volumes:
+      - ./release:/apks:ro
+    restart: unless-stopped
+
+  # Optional FastAPI Voice Intelligence Backend
+  voxcare-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: voxcare-backend
+    ports:
+      - "${HOST_PORT:-8080}:${PORT:-8080}"
+    environment:
+      PORT: "${PORT:-8080}"
+      WORKERS: "${WORKERS:-1}"
+      INFERENCE_TIMEOUT_SECONDS: "${INFERENCE_TIMEOUT_SECONDS:-25}"
+      REQUIRE_APP_CHECK: "true"
+      FIREBASE_PROJECT_ID: "${FIREBASE_PROJECT_ID:-}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:6080,http://localhost:5173}"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    restart: unless-stopped

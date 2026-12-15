@@ -1,26 +1,69 @@
-# VoxCare
-### Accessible, Disease-Aware Wound Recovery Platform
+# VoxCare – Recovery Without Communication Barriers
+### An early-stage prototype for accessible, disease-aware wound recovery
 
 > **"Recovery care that adapts to every patient."**
 
-VoxCare is a native Android application that helps patients document and communicate post-surgical wound recovery through voice, text, photographs, and caregiver-assisted input. It connects wound observations, symptoms, prescribed care activities, medical-condition context, and exposure events into a structured recovery record that supports patient-clinician communication.
+VoxCare is an early-stage Android prototype exploring how patients might document and communicate post-surgical wound recovery through voice, text, photographs, and caregiver-assisted input. The repository contains initial app screens and selected foundations for recovery records and patient-clinician workflows; it does not yet deliver the complete product vision.
 
 **VoxCare does not independently diagnose wounds or infections, does not prescribe or modify treatment, and is not a replacement for emergency or in-person medical care.**
+
+## Prototype Status & Hackathon Development Scope
+
+VoxCare is currently an **early-stage prototype**, not a complete or production-ready application. The existing implementation demonstrates the initial concept, design direction, and technical feasibility through an Android app structure and selected foundational features. The complete product vision has not been implemented; several capabilities described below remain proposals or planned development. The hackathon is the next development phase, focused on building, integrating, and validating the core functionality.
+
+Code being present does not by itself establish that a feature has been fully integrated, tested end to end, deployed, or validated with patients or clinicians. Firebase-backed features need project-specific configuration, and device-dependent speech behavior varies by Android device and installed voice services.
+
+### A. Existing Prototype Foundations
+
+These are foundations represented in the repository. They are not claims of a complete or live-verified workflow:
+
+- Initial Android application structure, Compose UI, navigation, and screens for patient and clinician concepts.
+- Preliminary patient onboarding, care-plan, journal, voice-note, reminder, and clinician portal workflows.
+- Authentication and data-management code using Firebase Auth and Firestore, plus Firestore rules; live operation requires correctly provisioned Firebase services and has not been verified here.
+- Early voice interaction through Android speech recognition and text-to-speech APIs, with AI-assisted Q&A and note structuring code that depends on Firebase AI Logic and network configuration.
+- Initial recovery journal, care-plan step tracking, reminders, and recovery timeline code.
+- Foundational offline care-plan caching and a note retry queue. This is not a fully offline application.
+- Prototype accessibility settings such as text size and contrast. Accessibility compliance has not been audited.
+
+### B. Features to Be Developed During the Hackathon
+
+The following are proposed core capabilities, not completed features:
+
+- Complete **SEE–HEAR–TALK** accessibility experience across the main recovery workflows.
+- Comprehensive recovery tracking, including structured symptoms, care barriers, and recovery context.
+- Wound Exposure and Care Event Log.
+- Evidence-aware Care Ledger that brings together source, uncertainty, and relevant records.
+- Disease-aware recovery context and clinician-reviewed rules.
+- Recovery Intelligence and structured clinician summaries.
+- Improved patient–clinician communication and review workflows.
+- End-to-end feature integration, testing, and validation of the prototype workflows.
+
+### C. Future Research and Enhancements
+
+These items are future scope and are not represented as current capabilities:
+
+- Guided wound photography and image-quality assistance.
+- Computer vision for wound-image assistance, subject to research and appropriate validation.
+- Advanced accessibility capabilities beyond the current settings and interaction foundations.
+- Clinical validation and expanded language support.
+
+**Status labels used below:** “Implemented in prototype” means relevant code/UI exists, not that a complete live workflow has been verified. “Partially implemented” means only a subset or an unconnected foundation exists. “Planned for hackathon development” and “Future scope” identify work that is not implemented.
 
 ---
 
 ## Table of Contents
 
+- [Prototype Status & Hackathon Development Scope](#prototype-status--hackathon-development-scope)
 1. [Problem Statement](#1-problem-statement)
-2. [Our Solution](#2-our-solution)
-3. [What Is Currently Implemented?](#3-what-is-currently-implemented)
+2. [Proposed Solution](#2-proposed-solution)
+3. [Prototype Implementation Inventory](#3-prototype-implementation-inventory)
 4. [System Architecture](#4-system-architecture)
 5. [Detailed Module Explanation](#5-detailed-module-explanation)
 6. [Patient Workflow](#6-patient-workflow)
 7. [Technology Stack](#7-technology-stack)
-8. [Future Development Roadmap](#8-future-development-roadmap)
+8. [Hackathon Roadmap and Future Scope](#8-hackathon-roadmap-and-future-scope)
 9. [Safety, Privacy and Limitations](#9-safety-privacy-and-limitations)
-10. [Differentiation](#10-differentiation)
+10. [Intended Differentiation](#10-intended-differentiation)
 11. [Installation and Running Instructions](#11-installation-and-running-instructions)
 12. [Project Status Summary](#12-project-status-summary)
 
@@ -42,25 +85,29 @@ Patients discharged after surgery or wound procedures often face a difficult rec
 
 ---
 
-## 2. Our Solution
+## 2. Proposed Solution
 
-VoxCare addresses these gaps through seven connected modules:
+The following modules describe the intended solution. Their status reflects the current prototype rather than a claim that the full product is available:
 
 | Module | Purpose | Status |
 |---|---|---|
-| **VoxCare Guide** | Voice/text navigation, multilingual interaction, step-by-step guidance | Partially implemented |
-| **Recovery Capture** | Wound photographs, symptom check-ins, care activity tracking | Partially implemented |
-| **Wound Exposure & Care Event Log** | Structured logging of dressing incidents and exposures | Planned |
-| **Care Ledger** | Source-aware, provenance-tracked recovery records | Partially implemented |
-| **Recovery Intelligence** | Rule-based review flags for clinicians | Partially implemented |
-| **Disease-Aware Recovery Context** | Medical condition context (diabetes, sickle cell, etc.) | Partially implemented |
-| **Clinician Dashboard** | Patient timeline, notes, plan management, prescriptions | Partially implemented |
+| **VoxCare Guide** | Voice/text navigation, multilingual interaction, step-by-step guidance | Partially implemented; complete SEE–HEAR–TALK experience planned for hackathon development |
+| **Recovery Capture** | Wound photographs, symptom check-ins, care activity tracking | Partially implemented; comprehensive tracking planned for hackathon development |
+| **Wound Exposure & Care Event Log** | Structured logging of dressing incidents and exposures | Planned for hackathon development |
+| **Care Ledger** | Source-aware, provenance-tracked recovery records | Partially implemented; unified evidence-aware view planned for hackathon development |
+| **Recovery Intelligence** | Rule-based review flags for clinicians | Partially implemented; clinician summaries planned for hackathon development |
+| **Disease-Aware Recovery Context** | Medical condition context (diabetes, sickle cell, etc.) | Partially implemented; condition-aware rules planned for hackathon development |
+| **Clinician Dashboard** | Patient timeline, notes, plan management, prescriptions | Partially implemented; improved summary and review workflows planned for hackathon development |
 
 ---
 
-## 3. What Is Currently Implemented?
+## 3. Prototype Implementation Inventory
 
-The following table is based on direct inspection of the source code. A feature is marked implemented only when the full path from UI to data persistence is present and functional.
+The inventory below describes code and UI present in the repository; it is not an end-to-end acceptance report. A screen or service may require external configuration, a supported device, or further integration before it can be used as an end-to-end workflow.
+
+**Status key:** ✅ **Implemented in prototype** = code/UI exists; live or end-to-end operation is not implied. ⚠️ **Partially implemented** = only part of the capability exists. For work not implemented, the table identifies whether it is **planned for hackathon development** or **future scope**.
+
+Kotlin source locations are relative to `app/src/main/java/com/example/`; resource paths such as `res/font/` are relative to `app/src/main/`. Other paths are shown from the repository root.
 
 ### Frontend and User Interface
 
@@ -85,33 +132,33 @@ The following table is based on direct inspection of the source code. A feature 
 | High Contrast Mode | Semantic colour tokens applied across all screens | ✅ Implemented | `ui/theme/` | — |
 | Large Text Mode | Profile-driven text scaling | ✅ Implemented | `ui/theme/` | — |
 | Emergency Help Sheet | One-tap caregiver/clinician/emergency dial sheet | ✅ Implemented | `ui/components/VoxComponents.kt` | — |
-| Wound Exposure & Care Event Log | Structured dressing incident and exposure logging | ❌ Not implemented | — | Full feature to be built |
-| Guided Photography with Quality Checks | Blur, lighting, framing checks before saving | ❌ Not implemented | Photo picker only (`CareJournalScreen.kt`) | CameraX + quality pipeline needed |
+| Wound Exposure & Care Event Log | Structured dressing incident and exposure logging | Planned for hackathon development | — | Full feature to be built |
+| Guided Photography with Quality Checks | Blur, lighting, framing checks before saving | Future scope | Photo picker only (`CareJournalScreen.kt`) | CameraX + quality pipeline needed |
 
 ### Authentication and Data
 
 | Feature | Description | Status | Code Location | Remaining Work |
 |---|---|---|---|---|
 | Google Sign-In | `CredentialManager` + `FirebaseAuth`, Google provider only | ✅ Implemented | `auth/AuthScreen.kt`, `auth/AuthHelpers.kt` | Requires provisioned `google-services.json` |
-| Firestore persistence | All models read/written via snapshot listeners | ✅ Implemented | `data/firebase/VoxRepository.kt` | Requires named Firestore DB |
-| Zero-trust Firestore rules | 970-line field-level security rules, clinician link enforcement | ✅ Implemented | `firestore.rules` | Deployed separately via Firebase CLI |
+| Firestore persistence | Repository code for Firestore reads/writes | ✅ Implemented | `data/firebase/VoxRepository.kt` | Requires named Firestore DB and end-to-end verification |
+| Firestore security rules | Rules include field and clinician-link checks | ✅ Implemented | `firestore.rules` | Deployment and emulator-test status not verified |
 | Firebase App Check | Debug provider (debug builds), reCAPTCHA (release) | ✅ Implemented | `data/firebase/AppCheckInit.kt` | Release key needed for production |
 | Offline care plan cache | `SharedPreferences`-backed snapshot with FRESH / >24h / >72h staleness | ✅ Implemented | `data/local/OfflineCarePlanCache.kt` | — |
 | Offline note retry queue | Deterministic IDs prevent duplicate syncs on reconnect | ✅ Implemented | `data/local/OfflineNoteRetryQueue.kt` | — |
 | Patient conditions storage | JSON-serialised `conditionsJson` field in `PatientProfile` | ✅ Implemented | `data/model/VoxModels.kt` | — |
 | Caregiver QR sharing | ZXing QR token, expiring, zero-PHI snapshot | ✅ Implemented | `ui/screens/PlanSharingAndCaregiverScreen.kt` | — |
 | Access audit log | Clinician and patient actions written to `accessLogs` subcollection | ✅ Implemented | `data/firebase/VoxRepository.kt` | — |
-| Image storage | Photo URI stored in journal entry; uses Android Photo Picker only | ⚠️ Partial | `ui/screens/CareJournalScreen.kt` | No Firebase Storage upload; URI is local only |
-| Room / DataStore | Commented out in `build.gradle.kts` | ❌ Not implemented | `app/build.gradle.kts` (commented) | Would replace SharedPreferences stores |
+| Image storage | Journal records a photo URI selected with Android Photo Picker | ⚠️ Partial | `ui/screens/CareJournalScreen.kt` | Image bytes are not uploaded to Firebase Storage; the URI may only resolve on the originating device |
+| Room / DataStore | Commented out in `build.gradle.kts` | Future scope (not currently used) | `app/build.gradle.kts` (commented) | Current local stores use SharedPreferences |
 
 ### AI and Language
 
 | Feature | Description | Status | Code Location | Remaining Work |
 |---|---|---|---|---|
-| Grounded AI Q&A | `gemini-3.8-flash` answers strictly from saved care plan evidence | ✅ Implemented | `data/ai/VoxAiRepository.kt` | Requires live Firebase AI Logic |
+| Grounded AI Q&A | Code uses saved care-plan evidence and response validation | ✅ Implemented | `data/ai/VoxAiRepository.kt` | Requires live Firebase AI Logic; behavior not clinically validated |
 | Voice note structuring | `gemini-3.8-flash` JSON Schema mode extracts structured fields from transcript | ✅ Implemented | `data/ai/VoxAiRepository.kt` | Requires live Firebase AI Logic |
 | Deterministic offline fallback | Keyword-based structuring when AI is unavailable | ✅ Implemented | `data/ai/VoxAiRepository.kt` (`buildFallbackStructuredNote`) | — |
-| Red-flag escalation detection | Clause-level negation-aware symptom detection, 23-language keyword list | ✅ Implemented | `data/ai/VoxAiRepository.kt` (`containsConcerningSymptoms`) | — |
+| Red-flag escalation detection | Heuristic, keyword-based symptom flagging with multilingual terms | ✅ Implemented | `data/ai/VoxAiRepository.kt` (`containsConcerningSymptoms`) | Not a clinical screening tool; language coverage and accuracy are unvalidated |
 | Revoked plan guard | Blocks AI queries and TTS when plan status is REVOKED | ✅ Implemented | `data/ai/VoxAiRepository.kt` | — |
 | Clinical response validator | Rejects AI responses not grounded in a single evidence item | ✅ Implemented | `data/ai/ClinicalResponseValidator.kt` | — |
 | Cross-lingual retrieval | Concept synonym map for dressing, hygiene, medication, etc. | ✅ Implemented | `data/ai/VoxAiRepository.kt` | — |
@@ -120,8 +167,8 @@ The following table is based on direct inspection of the source code. A feature 
 | Speech post-processing | Phonetic repair, dosage normalisation, filler removal, n-best conflict detection | ✅ Implemented | `voice/VoxSpeechPostProcessor.kt` | — |
 | Language detection | Script-based and keyword-based detection for 23 languages + Kanglish/Hinglish | ✅ Implemented | `voice/VoxLanguageDetector.kt` | — |
 | Speaker diarization | Pause-segment-based turn segmentation | ✅ Implemented | `voice/VoxSpeakerDiarization.kt` | Heuristic only; no acoustic model |
-| Full UI localisation | English, Hindi, Kannada static strings | ✅ Implemented | `i18n/VoxStrings.kt` | 20 other languages: AI/voice only, English menus |
-| 13 Noto Sans font families | Bundled for all 22 scheduled Indian language scripts | ✅ Implemented | `res/font/` | — |
+| UI localisation | English, Hindi, Kannada static strings | ✅ Implemented | `i18n/VoxStrings.kt` | Further localization and language testing are future scope |
+| Script font assets | Inter and multiple Noto Sans font files | ✅ Implemented | `res/font/` | Font availability does not establish language or speech support |
 | Remote ASR (IndicConformer, Indic-Transcribe-Core) | FastAPI backend stubs, provider classes, health probe | ⚠️ Partial | `voice/VoxAsrProviders.kt`, `backend/asr_service.py` | Model weights not bundled; backend not deployed |
 | Remote TTS (Maya 2) | FastAPI backend stub, WAV playback, fallback to Android TTS | ⚠️ Partial | `voice/VoxTtsProviders.kt`, `backend/tts_service.py` | Model weights not bundled; backend not deployed |
 | Wispr Flow partner ASR | Stub with honest "unprovisioned" status | ⚠️ Stub only | `voice/VoxVoiceManager.kt` (`WisprFlowIntegrationStatus`) | Partner credentials required |
@@ -133,9 +180,9 @@ The following table is based on direct inspection of the source code. A feature 
 | Photo attachment in journal | Android Photo Picker (`PickVisualMedia`), URI stored in journal entry | ✅ Implemented | `ui/screens/CareJournalScreen.kt` | — |
 | Photo display in journal | `AsyncImage` (Coil) renders stored URI in journal card | ✅ Implemented | `ui/screens/CareJournalScreen.kt` | — |
 | Wound photo history | Journal entries with photos form an informal timeline | ⚠️ Partial | `ui/screens/RecoveryTimelineScreen.kt` | No dedicated wound photo gallery or alignment |
-| Image quality checks | Not implemented | ❌ Not implemented | — | Blur, lighting, framing pipeline needed |
-| CameraX direct capture | Commented out in `build.gradle.kts` | ❌ Not implemented | `app/build.gradle.kts` (commented) | CameraX dependencies commented out |
-| Computer vision / wound analysis | Not implemented | ❌ Not implemented | — | Research phase only |
+| Image quality checks | Not implemented | Future scope | — | Blur, lighting, framing pipeline needs research and validation |
+| CameraX direct capture | Commented out in `build.gradle.kts` | Future scope | `app/build.gradle.kts` (commented) | CameraX dependencies commented out |
+| Computer vision / wound analysis | Not implemented | Future research scope | — | No computer vision pipeline exists |
 
 ### Recovery Tracking
 
@@ -147,7 +194,7 @@ The following table is based on direct inspection of the source code. A feature 
 | Journal symptom check-ins | Free-text symptoms field, concerning flag, voice dictation | ✅ Implemented | `ui/screens/CareJournalScreen.kt` | — |
 | Recovery timeline view | Chronological merged view of steps, journal, reminders, notes, versions | ✅ Implemented | `ui/screens/RecoveryTimelineScreen.kt` | — |
 | Patient conditions profile | Multi-condition JSON list, clinician-verified flag per condition | ✅ Implemented | `data/model/VoxModels.kt`, `ui/screens/ProfileScreen.kt` | — |
-| Wound Exposure & Care Event Log | Structured dressing incident logging | ❌ Not implemented | — | Full feature to be built |
+| Wound Exposure & Care Event Log | Structured dressing incident logging | Planned for hackathon development | — | Full feature to be built |
 
 ### Clinical Support
 
@@ -162,14 +209,16 @@ The following table is based on direct inspection of the source code. A feature 
 | Medication prescription | Clinician prescribes `CLINICIAN_VERIFIED` medications with dosage/frequency | ✅ Implemented | `ui/screens/ClinicianPortalScreen.kt` | — |
 | Linked patient data view | Clinician views linked patient's notes, journal, plan, medications | ✅ Implemented | `ui/screens/ClinicianPortalScreen.kt` | — |
 | Recovery Intelligence (rule-based flags) | Red-flag symptom detection, escalation banner, one-tap dial | ⚠️ Partial | `data/ai/VoxAiRepository.kt` | No structured clinician-facing summary; detection is patient-side only |
-| Structured recovery summary for clinician | Consolidated source-attributed report | ❌ Not implemented | — | Planned |
-| Disease-aware review rules | Validated condition-specific review rules | ❌ Not implemented | — | Planned; conditions stored but no rule engine |
+| Structured recovery summary for clinician | Consolidated source-attributed report | Planned for hackathon development | — | Not yet built |
+| Disease-aware review rules | Condition-specific review rules | Planned for hackathon development | — | Conditions are stored but no rule engine exists |
 
 ---
 
 ## 4. System Architecture
 
-VoxCare uses MVVM + Repository architecture on Android, backed by Firebase cloud services. The optional FastAPI backend for remote speech models is implemented but not deployed.
+The Android prototype follows an MVVM + Repository structure and contains integrations for Firebase cloud services. Those services require project-specific provisioning; this diagram describes code-level architecture, not a deployed system. The optional FastAPI speech backend has route/provider code but is not deployed, and its model weights are not bundled. Hackathon and future-scope components are not shown as existing parts of this architecture.
+
+Solid arrows below represent prototype code paths; they do not establish that external services are configured or that end-to-end operation has been verified.
 
 ```mermaid
 flowchart TB
@@ -187,7 +236,7 @@ flowchart TB
     subgraph Firebase["Firebase Cloud"]
         FAuth["Firebase Auth\nGoogle Provider Only"]
         FAppCheck["Firebase App Check\nDebug / reCAPTCHA"]
-        FS["Cloud Firestore\nNamed DB · Zero-Trust Rules"]
+        FS["Cloud Firestore\nNamed DB · Security Rules"]
         Gemini["Firebase AI Logic\ngemini-3.8-flash"]
     end
 
@@ -214,12 +263,12 @@ flowchart TB
     API --> TTS
 ```
 
-**Key architectural decisions verified in code:**
+**Key architectural decisions represented in the prototype code:**
 
 - All Firestore writes go through `VoxRepository.kt` with server-side validation in `firestore.rules`.
 - `VoxAiRepository.kt` never calls Gemini unless the care plan is `APPROVED`, `clinicianVerified = true`, not expired, and not sample data.
 - Medication reminders are gated by `isSafeForScheduledReminder()` in `VoxModels.kt` — only `CLINICIAN_VERIFIED`, non-revoked prescriptions can schedule alarms.
-- Photo URIs are stored locally via Android Photo Picker; there is no Firebase Storage upload path in the current codebase.
+- The Android Photo Picker supplies a URI reference for a journal entry; the image bytes are not uploaded to Firebase Storage.
 - Room and DataStore are commented out; local persistence uses `SharedPreferences` JSON stores.
 - CameraX dependencies are commented out; the app uses `PickVisualMedia` only.
 
@@ -229,16 +278,16 @@ flowchart TB
 
 ### 1. VoxCare Guide
 
-The VoxCare Guide provides accessible navigation and interaction across the app. It is implemented through:
+The VoxCare Guide prototype includes voice and text interaction foundations:
 
 - **Android SpeechRecognizer** for live microphone input with pause/resume support (`VoxVoiceManager.kt`).
 - **Android TextToSpeech** for spoken responses, with segmented queuing to prevent utterance drops on long text (`VoxTtsProviders.kt`).
 - **VoxSpeechPostProcessor** for deterministic wound-care term repair, dosage normalisation, filler removal, and n-best conflict flagging — runs in under 10 ms with no ML weights.
-- **VoxLanguageDetector** for script-based and keyword-based language identification across 23 languages plus Kanglish and Hinglish.
-- Full static UI localisation in English, Hindi, and Kannada. The remaining 20 scheduled Indian languages receive AI Q&A, voice note structuring, translation, and bundled Noto Sans script fonts, with English menus as fallback.
+- **VoxLanguageDetector** uses script-based and keyword-based heuristics; language detection and speech quality have not been validated across supported devices or languages.
+- Static UI strings are present in English, Hindi, and Kannada. Font assets cover multiple scripts, but this is not equivalent to complete localization or verified voice support in those languages.
 - Gentle speech pace (0.75×–1.25×), large text, high contrast, and reduce animations settings.
 
-**Current status:** Voice input, TTS output, post-processing, and language detection are fully implemented. Screen-reader (TalkBack) audit, captions, and haptic feedback are not yet implemented.
+**Status:** Voice input, TTS output, post-processing, and language detection are **implemented in the prototype** with device/service dependencies and heuristic behavior. The complete SEE–HEAR–TALK experience, TalkBack audit, captions, and haptic feedback are **planned for hackathon development**.
 
 ### 2. Recovery Capture
 
@@ -249,11 +298,11 @@ Recovery Capture allows patients to document their wound recovery through multip
 - **Voice Notes** (`VoiceNotesScreen.kt`): Structured notes categorised as `PATIENT_NOTE`, `DOCTOR_ADVICE`, or `UNKNOWN`, with AI-powered field extraction and deterministic offline fallback.
 - **Recovery Timeline** (`RecoveryTimelineScreen.kt`): Merged chronological view of steps, journal entries, reminders, voice notes, medications, and plan versions.
 
-**What is missing:** Guided photography with image quality checks (blur, lighting, framing) is not implemented. CameraX is commented out. There is no dedicated wound photo gallery with alignment or longitudinal comparison.
+**Planned/future work:** Guided photography and image-quality checks are future scope; CameraX is commented out. A dedicated wound photo gallery with alignment or longitudinal comparison is also not implemented.
 
 ### 3. Wound Exposure & Care Event Log
 
-This module is **planned and not yet implemented**.
+This module is **planned for hackathon development and not yet implemented**.
 
 It would allow patients and caregivers to report structured exposure events such as:
 - Wet, soaked, dirty, loose, or displaced dressings.
@@ -273,22 +322,22 @@ Events would use neutral language such as "reported exposure event" and would no
 The Care Ledger is the provenance layer of VoxCare. It is partially implemented through the existing data models and Firestore rules:
 
 - **Source attribution** is enforced at the data model level. `VoiceNote` carries `category` (`PATIENT_NOTE`, `DOCTOR_ADVICE`, `UNKNOWN`), `speakerRole`, `clinicianVerified`, and `verifiedByClinicianUid`. `MedicationInstruction` carries `verificationStatus` (`UNVERIFIED_MENTION`, `PATIENT_CONFIRMED`, `CLINICIAN_VERIFIED`).
-- **Timestamps** are server-assigned via `@ServerTimestamp` on all models.
+- Some data models use Firestore server timestamps; timestamp behavior is model-specific.
 - **Uncertainty** is preserved in `uncertainTerms` on voice notes and in the `usedOfflineFallback` flag.
 - **Firestore rules** enforce that patients cannot self-verify doctor's advice, and clinicians cannot escalate verification status beyond their granted scope.
 - **Access audit logs** record clinician and patient actions in `accessLogs`.
 
-**What is missing:** A structured clinician-facing Care Ledger view that surfaces source attribution, conflicting reports, and missing information in a single summary is not yet built.
+**Planned for hackathon development:** A structured clinician-facing Care Ledger view that surfaces source attribution, conflicting reports, and missing information in a single summary.
 
 ### 5. Recovery Intelligence
 
 Recovery Intelligence is partially implemented as a patient-side safety layer:
 
-- **Red-flag symptom detection** (`containsConcerningSymptoms` in `VoxAiRepository.kt`) runs locally on every voice assistant query and voice note transcript. It uses a clause-level negation-aware keyword list covering fever, pus, spreading redness, heavy bleeding, wound opening, and severe pain across English, Kannada, Hindi, and 20 other Indian languages plus Romanised Kanglish/Hinglish.
+- **Heuristic symptom flagging** (`containsConcerningSymptoms` in `VoxAiRepository.kt`) runs locally on voice assistant queries and voice note transcripts. It uses keyword patterns and negation handling for selected terms. Its language coverage and accuracy have not been independently validated, and it is not a clinical screening tool.
 - **Escalation banner** surfaces in `VoiceAssistantScreen.kt` with one-tap clinic dialing when red-flag terms are detected.
 - **Concerning flag** is set on journal entries and voice notes when red-flag terms are present.
 
-**What is missing:** A clinician-facing structured summary that highlights symptoms requiring review, care barriers, missing information, conflicting reports, and exposure events under approved protocols is not yet built. Disease-aware review rules are not yet implemented.
+**Planned for hackathon development:** A clinician-facing structured summary that highlights symptoms requiring review, care barriers, missing information, conflicting reports, and exposure events under approved protocols. Disease-aware review rules do not yet exist.
 
 ### 6. Disease-Aware Recovery Context
 
@@ -300,15 +349,15 @@ Patient conditions are stored and displayed but not yet used in rule-based revie
 - Conditions are displayed on the Home Dashboard and Profile screen.
 - The `clinicianVerified` flag on each condition is always `false` for patient-entered conditions until a clinician explicitly verifies it.
 
-**What is missing:** Condition-specific review rules (e.g. heightened wound-healing concern for diabetes) are not implemented. There is no consent-based collection flow for sensitive conditions beyond the existing `consentHealthData` flag.
+**Planned for hackathon development:** Condition-specific review rules (e.g. heightened wound-healing concern for diabetes). There is no consent-based collection flow for sensitive conditions beyond the existing `consentHealthData` flag.
 
 ### 7. Computer Vision
 
-**Current implementation:** The app uses the Android Photo Picker (`PickVisualMedia`) to attach images to journal entries. Images are displayed using Coil (`AsyncImage`). The URI is stored in the `JournalEntry.photoUri` field in Firestore. There are no image quality checks, no wound detection, and no computer vision pipeline.
+**Implemented in prototype:** The app uses the Android Photo Picker (`PickVisualMedia`) to attach images to journal entries. Images are displayed using Coil (`AsyncImage`). A photo URI is recorded with the journal entry; the image itself is not uploaded to Firebase Storage. There are no image quality checks, wound detection, or computer vision pipeline.
 
 **CameraX** dependencies are commented out in `app/build.gradle.kts`.
 
-**Planned (research phase):**
+**Future scope (research phase):**
 - Image blur, lighting, and framing checks before saving.
 - Wound region detection and segmentation.
 - Scale-assisted area measurement using a reference object.
@@ -319,7 +368,7 @@ VoxCare will not claim automatic infection diagnosis, wound-depth estimation, or
 
 ### 8. Clinician Dashboard
 
-The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.kt`:
+Clinician-facing foundations are **partially implemented** inside `ClinicianPortalScreen.kt`:
 
 - Clinicians can register a profile (name, credentials, specialty, clinic, licence number).
 - Clinicians accept patient invites using a code and gain scoped access.
@@ -327,63 +376,65 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 - Clinicians can author and publish versioned care plans, verify doctor's advice notes, and prescribe `CLINICIAN_VERIFIED` medications.
 - All clinician writes are enforced by Firestore security rules that verify the active link, scope, and expiry.
 
-**What is missing:** A structured recovery summary view, exposure event review, missing-information highlighting, and conflict detection are not yet built. There is no separate clinician-facing app or web portal; the clinician workflow is embedded in the same Android app.
+**Planned for hackathon development:** A structured recovery summary view, exposure-event review, missing-information highlighting, and conflict detection. There is no separate clinician-facing app or web portal; the current clinician workflow is embedded in the same Android prototype.
 
 ---
 
 ## 6. Patient Workflow
 
-| Step | Description | Current Status |
+| Step | Description | Prototype status |
 |---|---|---|
-| 1 | Clinician enrols the patient and configures the recovery plan via the Clinician Portal | ✅ Implemented (in-app) |
-| 2 | Patient signs in with Google and completes onboarding (name, procedure, language, caregiver, consent, conditions) | ✅ Implemented |
-| 3 | VoxCare Guide helps navigate the app via voice or text | ✅ Implemented (voice + text; TalkBack not audited) |
-| 4 | Patient submits wound photographs and symptom notes via Care Journal | ✅ Implemented (Photo Picker; no quality checks) |
-| 5 | Patient records prescribed care activity status (step completion) | ✅ Implemented |
-| 6 | Patient logs exposure and care events | ❌ Not yet implemented |
-| 7 | VoxCare stores records with source, timestamp, and uncertainty | ✅ Implemented (provenance model in place) |
-| 8 | Recovery Intelligence checks approved rules and surfaces escalation alerts | ⚠️ Partial (patient-side red-flag detection only) |
-| 9 | Clinician reviews the recovery timeline and linked patient data | ⚠️ Partial (data visible; no structured summary) |
-| 10 | Clinician decides whether action is needed | ⚠️ Partial (clinician can view and verify; no structured alert workflow) |
+| 1 | Clinician enrols the patient and configures the recovery plan via the Clinician Portal | Partially implemented (in-app authoring/linking foundations; live workflow requires Firebase configuration) |
+| 2 | Patient signs in with Google and completes onboarding (name, procedure, language, caregiver, consent, conditions) | Implemented in prototype (Firebase sign-in requires project configuration) |
+| 3 | VoxCare Guide helps navigate the app via voice or text | Partially implemented (voice + text foundations; TalkBack not audited) |
+| 4 | Patient submits wound photographs and symptom notes via Care Journal | Partially implemented (Photo Picker attachment and free-text notes; no quality checks or dedicated wound tracking) |
+| 5 | Patient records prescribed care activity status (step completion) | Implemented in prototype (care-plan step tracking code) |
+| 6 | Patient logs exposure and care events | Planned for hackathon development |
+| 7 | VoxCare stores records with source, timestamp, and uncertainty | Partially implemented (provenance fields exist for selected record types; no unified ledger) |
+| 8 | Recovery Intelligence checks approved rules and surfaces escalation alerts | Partially implemented (heuristic patient-side red-flag detection only) |
+| 9 | Clinician reviews the recovery timeline and linked patient data | Partially implemented (in-app data-view foundations; no structured summary) |
+| 10 | Clinician decides whether action is needed | Partially implemented (clinician can view and verify selected records; no structured alert workflow) |
 
 
 ---
 
 ## 7. Technology Stack
 
-| Layer | Technology | Current Usage | Planned Usage |
+| Layer | Technology | Observed prototype use / status | Planned Usage |
 |---|---|---|---|
 | **Language** | Kotlin 2.4.21 | All Android source | — |
-| **UI Framework** | Jetpack Compose BOM 2024.09.00, Material 3 | All 15 screens | — |
+| **UI Framework** | Jetpack Compose BOM 2024.09.00, Material 3 | Prototype screens | — |
 | **Navigation** | Navigation Compose 2.8.9 | Full app navigation with animated transitions | — |
 | **Architecture** | MVVM + Repository, StateFlow, unidirectional actions | `VoxCareViewModel.kt` | — |
 | **Authentication** | Firebase Auth (Google Sign-In), Jetpack CredentialManager 1.5.0 | `auth/AuthScreen.kt` | — |
-| **Database** | Cloud Firestore (named DB), zero-trust security rules | `data/firebase/VoxRepository.kt`, `firestore.rules` | — |
+| **Database** | Cloud Firestore (named DB), Firestore security rules | Repository and rules code present; live configuration/deployment not verified | — |
 | **Local Storage** | SharedPreferences JSON stores | `OfflineCarePlanCache`, `OfflineNoteRetryQueue`, `VoxPreferences` | Room / DataStore (commented out) |
-| **AI / LLM** | `gemini-3.8-flash` via Firebase AI Logic + App Check | Grounded Q&A, voice note structuring | — |
+| **AI / LLM** | `gemini-3.8-flash` via Firebase AI Logic + App Check | Q&A and note-structuring code; requires provisioned Firebase AI Logic and network; live use not verified | — |
 | **Speech Recognition** | Android `SpeechRecognizer` (on-device) | Live microphone ASR | Optional: IndicConformer 600M, Indic-Transcribe-Core (FastAPI, not deployed) |
 | **Text-to-Speech** | Android `TextToSpeech` (on-device) | Segmented TTS playback | Optional: Maya 2 Native TTS (FastAPI, not deployed) |
 | **NLP / Post-processing** | Deterministic Kotlin rules | `VoxSpeechPostProcessor`, `VoxLanguageDetector`, `VoxSpeakerDiarization` | — |
 | **Image Loading** | Coil 2.7.0 | Journal photo display | — |
-| **Camera / Photo** | Android Photo Picker (`PickVisualMedia`) | Journal photo attachment | CameraX (commented out) for guided capture |
+| **Camera / Photo** | Android Photo Picker (`PickVisualMedia`) | Journal photo attachment | Future scope: CameraX (commented out) for guided capture |
 | **QR Codes** | ZXing Core 3.5.3 | Caregiver QR token generation | — |
 | **Location** | Google Play Services Location 21.3.0 | Coarse location for Nearby Care | — |
 | **Maps** | Google Maps via `geo:` / HTTPS intent | External Maps launch | Maps SDK (commented out) |
 | **Networking** | OkHttp 4.10.0, Retrofit 2.12.0 | Remote backend health probe | Remote ASR/TTS calls |
 | **Serialisation** | Moshi 1.15.2 (KSP codegen) | API models | — |
 | **Notifications** | Android `AlarmManager` + `BroadcastReceiver` | Care and medication reminders | — |
-| **Fonts** | Inter + 13 Noto Sans families | All 22 Indian language scripts | — |
+| **Fonts** | Inter + Noto Sans font assets | Assets are included for multiple scripts; complete language coverage is not claimed | — |
 | **Build** | AGP 9.1.1, Gradle 9.x, KSP 2.3.5, Java 11 bytecode | `app/build.gradle.kts` | — |
-| **Testing (Android)** | JUnit 4.13.2, Robolectric 4.16.1, Compose UI Test | 14 test classes, 81 tests passing | — |
-| **Optional Backend** | Python 3.11+, FastAPI ≥0.115.0, Uvicorn ≥0.30.0, Pydantic ≥2.7.0 | `backend/main.py` — routes implemented, not deployed | GPU + HF_TOKEN required for inference |
+| **Testing (Android)** | JUnit 4.13.2, Robolectric 4.16.1, Compose UI Test | Test code is present; run the command below for the current result | — |
+| **Optional Backend** | Python 3.11+, FastAPI ≥0.115.0, Uvicorn ≥0.30.0, Pydantic ≥2.7.0 | Routes are present but backend is not deployed; model inference is not available without model dependencies, weights, and credentials | GPU + HF_TOKEN required for inference |
 | **Browser Demo** | HTML/CSS/JS static frontend served by FastAPI | `backend/frontend/` — fictional demo, no real Firebase | — |
 | **Containerisation** | Docker + Docker Compose | Browser demo only | — |
 | **Firebase App Check** | Debug provider (debug), reCAPTCHA (release) | `data/firebase/AppCheckInit.kt` | — |
-| **Firestore Rules** | 970-line zero-trust rules | Deployed via Firebase CLI | — |
+| **Firestore Rules** | Firestore security rules | Rules file is present; deployment status is not verified | — |
 
 ---
 
-## 8. Future Development Roadmap
+## 8. Hackathon Roadmap and Future Scope
+
+The checklist below is a proposal, not a record of completed work. Phases 1–6 describe candidate hackathon development; Phases 7–9 are future research, interface development, or validation work that may extend beyond the hackathon. Actual scope depends on time and validation outcomes.
 
 ### Phase 1 — Stabilise Existing Application
 - [ ] Validate full authentication flow on physical device with provisioned `google-services.json`
@@ -396,8 +447,6 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 
 ### Phase 2 — Recovery Capture
 - [ ] Patient recovery episode model (procedure date, expected duration, wound site)
-- [ ] Guided photography flow using CameraX
-- [ ] Image quality checks: blur detection, lighting check, framing guidance
 - [ ] Dedicated wound photo gallery with date-ordered history
 - [ ] Structured symptom check-in form (pain scale, temperature, visual changes)
 - [ ] Care plan activity tracking with barrier reporting ("I could not complete this step because…")
@@ -441,7 +490,8 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 - [ ] Evaluate Maya 2 TTS for Indian language voice quality when deployed
 - [ ] RTL layout support for Kashmiri, Sindhi, Urdu
 
-### Phase 7 — Computer Vision Research
+### Phase 7 — Computer Vision Research (Future Scope)
+- [ ] Guided wound photography and image-quality assistance (research and validation required)
 - [ ] Wound region detection and segmentation (research prototype)
 - [ ] Image alignment for longitudinal comparison
 - [ ] Scale-assisted area measurement using a reference object in frame
@@ -450,7 +500,7 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 - [ ] Ethics and clinical review before any clinical use
 - [ ] No automatic infection diagnosis, wound-depth estimation, or healing-time prediction
 
-### Phase 8 — Clinician Dashboard
+### Phase 8 — Expanded Clinician Dashboard (Future Scope)
 - [ ] Dedicated clinician view with patient list
 - [ ] Structured recovery timeline per patient
 - [ ] Exposure event review panel
@@ -460,7 +510,7 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 - [ ] Clinician notification for flagged events
 - [ ] Consider separate clinician-facing interface (web or separate app)
 
-### Phase 9 — Validation and Pilot
+### Phase 9 — Validation and Pilot (Future Scope)
 - [ ] Clinician review of care plan templates and review rules
 - [ ] Accessibility testing with representative users
 - [ ] Language evaluation with native speakers of Hindi, Kannada, and other target languages
@@ -479,11 +529,11 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 - VoxCare is **not an emergency service**. In a medical emergency, patients must contact emergency services immediately.
 - VoxCare **does not diagnose** wounds, infections, or any medical condition.
 - VoxCare **does not prescribe or modify treatment**. Only clinician-verified prescriptions can schedule medication reminders.
-- **Photographs alone cannot establish infection** or wound severity. Images are stored for personal and clinician reference only.
+- **Photographs alone cannot establish infection** or wound severity. The prototype does not upload image bytes to Firebase Storage; the journal keeps a photo URI reference that may be device-local.
 - **Exposure does not automatically mean infection.** Exposure events are documented neutrally as reported observations.
 - **Missing check-ins do not mean non-adherence.** The absence of a record is treated as missing information, not a confirmed failure.
 - Clinical review rules require professional validation before use in any clinical setting.
-- The AI assistant answers strictly from the saved clinician-approved care plan. It returns an explicit fallback when the answer is not in the plan.
+- The AI Q&A code is designed to use saved clinician-approved care-plan evidence and provide a fallback when a question is not supported. Live behavior depends on Firebase AI Logic configuration and has not been clinically validated.
 
 ### Privacy
 
@@ -503,25 +553,25 @@ The Clinician Dashboard is partially implemented inside `ClinicianPortalScreen.k
 
 ---
 
-## 10. Differentiation
+## 10. Intended Differentiation
 
-VoxCare brings together a set of capabilities that individually exist in other tools but are not combined in a single accessible, multilingual, wound-recovery-focused application:
+VoxCare's proposed differentiation is to bring together the following capabilities in an accessible, multilingual, wound-recovery-focused workflow. This is a product direction, not a claim that all capabilities are implemented or that a market-wide comparison has been completed:
 
-- **Accessibility-first interaction** — voice, text, visual choices, and caregiver-assisted input.
+- **Accessibility-first interaction** — voice, text, visual choices, and caregiver-assisted input (the complete experience is planned).
 - **Multimodal patient updates** — voice notes, journal entries, photographs, and structured check-ins.
-- **Wound photography** — photo timeline linked to recovery records.
-- **Symptom tracking** — structured, timestamped, source-attributed.
+- **Wound photography** — basic photo attachment exists; guided capture and a photo timeline remain future development.
+- **Symptom tracking** — initial journal notes exist; comprehensive structured tracking is planned.
 - **Care plan records** — clinician-authored, versioned, revocable, with step-level completion tracking.
-- **Exposure and care event tracking** — structured documentation of dressing incidents and environmental exposures (planned).
-- **Disease-aware context** — relevant medical conditions as clinical context, not automatic predictions.
-- **Source-aware documentation** — every record carries its source (patient, caregiver, clinician), verification status, and uncertainty.
-- **Clinician-oriented recovery summaries** — structured information for the next clinical encounter.
+- **Exposure and care event tracking** — planned structured documentation of dressing incidents and environmental exposures.
+- **Disease-aware context** — planned use of relevant medical conditions as clinical context, not automatic predictions.
+- **Source-aware documentation** — selected records include provenance fields; a unified evidence-aware ledger is planned.
+- **Clinician-oriented recovery summaries** — planned structured information for the next clinical encounter.
 
-The central question VoxCare is designed to answer:
+The central question VoxCare aims to help patients and clinicians address:
 
 > **"What happened to the patient and their wound between hospital visits, and what information needs clinician review?"**
 
-VoxCare does not claim global novelty for any individual feature. The proposed differentiation is the integrated workflow connecting all of these capabilities in a single accessible, multilingual application designed for post-surgical wound recovery in the Indian context.
+VoxCare does not claim global novelty for any individual feature. The proposed differentiation is an integrated workflow for post-surgical wound recovery in the Indian context; that integrated workflow remains under development.
 
 ---
 
@@ -544,7 +594,7 @@ cd VoxCare
 
 ### Android Application
 
-> The app compiles and all 81 local unit tests pass without `google-services.json` because `gradle.properties` sets `googleServices.missing.passthrough=true` and `build.gradle.kts` sets `MissingGoogleServicesStrategy.WARN`.
+> Local build and test commands are provided below. A successful build or test run is not implied by this documentation; the current result depends on the local Android toolchain and dependency availability. Live Firebase features also require the project configuration described below.
 
 **Build debug APK:**
 
@@ -584,7 +634,7 @@ Full step-by-step instructions are in [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP
 
 ### Browser Demo (Docker)
 
-The browser demo is a clearly identified fictional prototype. It does not require Firebase, Gemini, or any API credentials.
+The browser demo is a clearly identified fictional prototype for the concept only; it is not connected to the Android app, Firebase, or live patient data. It does not require Firebase, Gemini, or any API credentials.
 
 ```bash
 docker compose up --build
@@ -629,37 +679,39 @@ Copy `.env.example` to `.env` if overriding defaults locally. Never commit `.env
 
 ## 12. Project Status Summary
 
+This is a repository-level snapshot, not a release-readiness declaration. “Implemented in prototype” describes code presence only; deployment, external service configuration, end-to-end operation, and clinical validation are separate and have not been established here.
+
 | Area | Status |
 |---|---|
-| Android app compiles | ✅ Verified passing (AGP 9.1.1 / Kotlin 2.4.21) |
-| Local unit + Robolectric tests | ✅ 81 / 81 passing |
-| Python backend route tests | ✅ 9 / 9 passing |
-| Firestore security rules | ✅ 970 lines deployed (emulator tests documented in Phase 10/11 docs) |
-| Google Sign-In + Firebase Auth | ✅ Implemented — requires provisioned `google-services.json` |
-| Cloud Firestore persistence | ✅ Implemented — requires named DB and deployed rules |
-| Firebase AI Logic (Gemini) | ✅ Configured — requires live Firebase + network on physical device |
-| On-device ASR + TTS | ✅ Implemented — depends on device OEM speech service and voice packs |
-| Care plan authoring and versioning | ✅ Implemented |
-| Voice notes with AI structuring | ✅ Implemented |
-| Care journal with photo attachment | ✅ Implemented (Photo Picker; no quality checks) |
-| Reminders and medication safety gate | ✅ Implemented |
-| Clinician portal and patient linking | ✅ Implemented |
-| Offline cache and retry queue | ✅ Implemented |
-| Caregiver QR sharing | ✅ Implemented |
-| Recovery timeline | ✅ Implemented |
-| Nearby care (Maps intent) | ✅ Implemented |
-| Accessibility settings | ✅ Implemented (TalkBack audit not done) |
-| 23-language support | ⚠️ Full UI in English/Hindi/Kannada; AI + voice for all 23 |
-| Remote ASR/TTS backend | ⚠️ Implemented but not deployed; model weights not bundled |
-| Image quality checks | ❌ Not implemented |
-| CameraX guided capture | ❌ Not implemented (commented out) |
-| Wound Exposure & Care Event Log | ❌ Not implemented |
-| Structured clinician recovery summary | ❌ Not implemented |
-| Disease-aware review rules | ❌ Not implemented |
-| Computer vision / wound analysis | ❌ Not implemented (research phase) |
-| Clinical validation | ❌ Not performed |
-| TalkBack / screen-reader audit | ❌ Not performed |
-| Signed release APK / AAB | ⚠️ External keystore required |
+| Android build | Not verified; run the build command above |
+| Local unit + Robolectric tests | Test code is present; test execution could not be verified because Gradle failed while downloading a Robolectric dependency |
+| Python backend route tests | 9 passed in the local test run |
+| Firestore security rules | Rules file is present; deployment and emulator-test status are not verified here |
+| Google Sign-In + Firebase Auth | Implemented in prototype; requires provisioned `google-services.json` and Firebase setup |
+| Cloud Firestore persistence | Implemented in prototype; requires named DB, deployed rules, and end-to-end verification |
+| Firebase AI Logic (Gemini) | Partially implemented; requires live Firebase + network and was not verified here |
+| On-device ASR + TTS | Implemented in prototype; depends on device speech service and voice packs |
+| Care plan authoring and versioning | Implemented in prototype |
+| Voice notes with AI structuring | Partially implemented; AI path requires live Firebase AI Logic |
+| Care journal with photo attachment | Implemented in prototype (Photo Picker; no quality checks or Firebase Storage upload) |
+| Reminders and medication safety gate | Implemented in prototype |
+| Clinician portal and patient linking | Partially implemented; requires configured Firebase and integrated workflow verification |
+| Offline cache and retry queue | Implemented in prototype; does not provide complete offline operation |
+| Caregiver QR sharing | Implemented in prototype |
+| Recovery timeline | Implemented in prototype |
+| Nearby care (Maps intent) | Implemented in prototype |
+| Accessibility settings | Partially implemented; TalkBack audit not done |
+| Language support | Partial; static UI strings are present in English, Hindi, and Kannada; broader language and speech support is unvalidated |
+| Remote ASR/TTS backend | Partial provider/route code; not deployed and model weights are not bundled |
+| Image quality checks | Future scope |
+| CameraX guided capture | Future scope (CameraX dependencies are commented out) |
+| Wound Exposure & Care Event Log | Planned for hackathon development |
+| Structured clinician recovery summary | Planned for hackathon development |
+| Disease-aware review rules | Planned for hackathon development |
+| Computer vision / wound-image assistance | Future research scope; not implemented |
+| Clinical validation | Not performed; future validation work |
+| TalkBack / screen-reader audit | Not performed; planned accessibility work |
+| Signed release APK / AAB | Not established; a release signing keystore is required |
 
 ---
 
